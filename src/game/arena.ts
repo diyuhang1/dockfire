@@ -227,7 +227,7 @@ function makeContainerTexture(base: string, shade: string, rail: string): THREE.
     ctx.fillRect(0, h - 38, w, 22);
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.font = '700 15px monospace';
-    ctx.fillText('QS // DOCK 04', 20, h - 22);
+    ctx.fillText('DF // DOCK 04', 20, h - 22);
   });
 }
 

@@ -1,6 +1,6 @@
-# QuickStrike — M1 Greybox
+# Dockfire — M1 Greybox
 
-QuickStrike is a lightweight, browser-based 3D tactical shooter inspired by the feel of classic 5v5 shooters, scaled down to a fast 3v3 format. This repository contains the first playable milestone: a single-player deathmatch sandbox on the procedural **Dock** arena.
+Dockfire is a lightweight, browser-based 3D tactical shooter inspired by the feel of classic 5v5 shooters, scaled down to a fast 3v3 format. This repository contains the first playable milestone: a single-player deathmatch sandbox on the procedural **Dock** arena.
 
 Everything is self-contained: TypeScript + Vite + Three.js with procedural textures, low-poly geometry, synthesized WebAudio sound effects, and a custom AABB collision/raycast layer. There are no external art, audio, or physics dependencies.
 

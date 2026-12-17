@@ -13,7 +13,7 @@ try {
   console.error(error);
   const banner = document.getElementById('error-banner');
   if (banner) {
-    banner.textContent = 'QuickStrike could not start WebGL. Check your browser GPU support and reload.';
+    banner.textContent = 'Dockfire could not start WebGL. Check your browser GPU support and reload.';
     banner.classList.remove('hidden');
   }
   document.getElementById('overlay')?.classList.add('hidden');
