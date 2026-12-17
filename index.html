@@ -7,7 +7,137 @@
     <title>QuickStrike — Dock</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="QuickStrike first-person arena"></canvas>
+
+      <div id="hud" class="hud hidden" aria-hidden="true">
+        <div class="hud-score">
+          <div class="team-score ct">
+            <span class="team-tag">CT</span>
+            <span class="team-points" id="score-ct">0</span>
+          </div>
+          <div class="mode-block">
+            <span class="mode-title">DOCK // TEAM DEATHMATCH</span>
+            <span class="mode-goal">FIRST TO 20 ELIMINATIONS</span>
+          </div>
+          <div class="team-score t">
+            <span class="team-points" id="score-t">0</span>
+            <span class="team-tag">T</span>
+          </div>
+        </div>
+
+        <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+
+        <div id="crosshair" class="crosshair">
+          <i class="ch-line ch-top"></i>
+          <i class="ch-line ch-bottom"></i>
+          <i class="ch-line ch-left"></i>
+          <i class="ch-line ch-right"></i>
+          <i class="ch-dot"></i>
+        </div>
+
+        <div id="hitmarker" class="hitmarker" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+
+        <div id="damage-indicators" class="damage-indicators" aria-hidden="true"></div>
+        <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+        <div class="hud-bottom">
+          <section class="vitals-panel">
+            <div class="panel-kicker">
+              <span>VITALS</span>
+              <span id="stance-label">STANDING</span>
+            </div>
+            <div class="health-row">
+              <span class="health-number" id="health-value">100</span>
+              <span class="health-unit">HP</span>
+            </div>
+            <div class="health-track"><div class="health-fill" id="health-fill"></div></div>
+            <div class="armor-line"><span>ARMOR</span><span id="armor-value">0</span></div>
+          </section>
+
+          <section class="weapon-panel">
+            <div class="weapon-slots">
+              <span class="weapon-slot active" id="slot-rifle"><b>1</b> R7</span>
+              <span class="weapon-slot" id="slot-pistol"><b>2</b> P9</span>
+            </div>
+            <div class="weapon-title-row">
+              <span id="weapon-name">R7 CARBINE</span>
+              <span class="fire-mode" id="weapon-mode">AUTO</span>
+            </div>
+            <div class="ammo-row">
+              <span class="ammo-current" id="ammo-current">30</span>
+              <span class="ammo-sep">/</span>
+              <span class="ammo-reserve">∞</span>
+            </div>
+            <div class="reload-track" id="reload-track"><div class="reload-fill" id="reload-fill"></div></div>
+            <div class="reload-hint" id="reload-hint">R — RELOAD</div>
+          </section>
+        </div>
+
+        <div class="control-strip">
+          <span><kbd>WASD</kbd> MOVE</span>
+          <span><kbd>SHIFT</kbd> WALK</span>
+          <span><kbd>C</kbd> CROUCH</span>
+          <span><kbd>SPACE</kbd> JUMP</span>
+          <span><kbd>R</kbd> RELOAD</span>
+          <span><kbd>1</kbd><kbd>2</kbd> SWAP</span>
+          <span><kbd>M</kbd> AUDIO</span>
+        </div>
+
+        <div id="respawn-overlay" class="respawn-overlay hidden">
+          <div class="respawn-kicker">ELIMINATED</div>
+          <div class="respawn-title">REDEPLOYING IN <span id="respawn-count">2.0</span>s</div>
+          <div class="respawn-sub">Watch the lanes. Your squad is still fighting.</div>
+        </div>
+
+        <div id="mute-indicator" class="mute-indicator hidden">AUDIO MUTED</div>
+      </div>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="eyebrow" id="overlay-eyebrow"><span class="live-dot"></span> TACTICAL SANDBOX // M1</div>
+          <h1 class="brand">QUICK<span>STRIKE</span></h1>
+          <div class="map-subtitle">DOCK // SITE A // TEAM DEATHMATCH</div>
+          <p class="brief">
+            Blue team <strong>CT</strong> holds the dock against orange <strong>T</strong> raiders.
+            Lead two bot allies in a 3v3 sandbox—first team to 20 eliminations takes the map.
+          </p>
+          <div class="controls-grid">
+            <div class="control"><kbd>W A S D</kbd><span>Move</span></div>
+            <div class="control"><kbd>Mouse</kbd><span>Look</span></div>
+            <div class="control"><kbd>LMB</kbd><span>Fire</span></div>
+            <div class="control"><kbd>Space</kbd><span>Jump</span></div>
+            <div class="control"><kbd>C / Ctrl</kbd><span>Hold to crouch</span></div>
+            <div class="control"><kbd>Shift</kbd><span>Walk (quiet, accurate)</span></div>
+            <div class="control"><kbd>R</kbd><span>Reload</span></div>
+            <div class="control"><kbd>1 / 2</kbd><span>Rifle / pistol</span></div>
+            <div class="control"><kbd>M</kbd><span>Mute audio</span></div>
+          </div>
+          <button id="deploy-button" class="deploy-button" type="button">DEPLOY TO DOCK</button>
+          <div id="overlay-note" class="overlay-note">Click to lock the mouse · Esc releases it · Desktop keyboard + mouse</div>
+        </div>
+        <div class="overlay-meta">QS // GREYBOX PLAYABLE // BUILD 0.1</div>
+      </div>
+
+      <div id="match-overlay" class="overlay hidden">
+        <div class="overlay-card result-card">
+          <div class="eyebrow" id="result-eyebrow">MATCH COMPLETE</div>
+          <h1 class="result-title" id="result-title">VICTORY</h1>
+          <div class="result-score">
+            <span class="ct" id="result-ct">0</span>
+            <span class="dash">—</span>
+            <span class="t" id="result-t">0</span>
+          </div>
+          <div class="result-reason" id="result-reason">CT secured the dock.</div>
+          <div class="result-stats" id="result-stats">YOU — 0 ELIMS / 0 DEATHS / 0 HEADSHOTS</div>
+          <button id="rematch-button" class="deploy-button" type="button">REDEPLOY</button>
+        </div>
+      </div>
+
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

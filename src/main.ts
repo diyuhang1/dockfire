@@ -1,9 +1,20 @@
 import './style.css';
+import { Game } from './game/game';
 
-const app = document.querySelector<HTMLDivElement>('#app');
+const canvas = document.getElementById('game-canvas');
 
-if (!app) {
-  throw new Error('Missing #app root element');
+if (!(canvas instanceof HTMLCanvasElement)) {
+  throw new Error('Missing #game-canvas element');
 }
 
-app.innerHTML = '<main class="boot">QuickStrike initializing…</main>';
+try {
+  new Game(canvas);
+} catch (error) {
+  console.error(error);
+  const banner = document.getElementById('error-banner');
+  if (banner) {
+    banner.textContent = 'QuickStrike could not start WebGL. Check your browser GPU support and reload.';
+    banner.classList.remove('hidden');
+  }
+  document.getElementById('overlay')?.classList.add('hidden');
+}
