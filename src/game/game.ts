@@ -16,6 +16,7 @@ import { Input, type InputAction } from './input';
 import { clamp, flatDistance } from './math';
 import { NavGrid } from './nav';
 import { Player, type PlayerEvents } from './player';
+import { TouchControls } from './touch-controls';
 import type { Actor, Team, Vec3, WeaponId } from './types';
 import { ViewModel } from './viewmodel';
 import {
@@ -47,10 +48,12 @@ export class Game {
   private readonly bots: Bot[] = [];
   private readonly actors: Actor[] = [];
   private readonly input: Input;
+  private readonly touchControls: TouchControls | null;
   private readonly audio = new AudioEngine();
   private readonly hud: HUD;
   private readonly botContext: BotContext;
   private readonly playerEvents: PlayerEvents;
+  private readonly portraitQuery = window.matchMedia('(orientation: portrait)');
 
   private phase: GamePhase = 'menu';
   private paused = true;
@@ -91,6 +94,9 @@ export class Game {
     this.effects = new Effects(this.scene);
     this.hud = new HUD();
     this.input = new Input(canvas);
+    this.touchControls = this.input.isTouchDevice ? new TouchControls(this.input) : null;
+    document.documentElement.classList.toggle('touch-mode', this.input.isTouchDevice);
+    this.hud.setTouchMode(this.input.isTouchDevice);
     this.player = new Player(this.camera);
     this.actors.push(this.player);
 
@@ -127,10 +133,15 @@ export class Game {
 
     this.hud.onDeploy = () => this.handleDeployClick();
     this.hud.onRematch = () => this.handleRematchClick();
+    this.hud.onPause = () => this.handlePauseClick();
     this.input.onPointerLockChange = (locked) => this.handlePointerLockChange(locked);
     this.input.onPointerLockError = () => this.handlePointerLockError();
     this.input.onAction = (action) => this.handleAction(action);
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('blur', this.handleWindowBlur);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    this.portraitQuery.addEventListener('change', this.handleOrientationChange);
 
     this.hud.showOverlay(false);
     this.hud.showHud(false);
@@ -182,6 +193,11 @@ export class Game {
     this.audio.unlock();
     this.audio.playUiClick();
     if (this.phase === 'ended') return;
+    if (this.input.isTouchDevice) {
+      if (this.phase === 'menu') this.phase = 'playing';
+      this.beginTouchPlay();
+      return;
+    }
     if (this.phase === 'menu') {
       this.phase = 'playing';
       this.paused = true;
@@ -194,9 +210,37 @@ export class Game {
     this.audio.playUiClick();
     this.resetMatch();
     this.phase = 'playing';
+    if (this.input.isTouchDevice) {
+      this.beginTouchPlay();
+      return;
+    }
     this.paused = true;
     this.hud.hideMatchEnd();
     this.input.requestPointerLock();
+  }
+
+  private beginTouchPlay(): void {
+    if (this.phase === 'ended') return;
+    this.paused = false;
+    this.hasStarted = true;
+    this.hud.hideOverlay();
+    this.hud.hideMatchEnd();
+    this.hud.showHud(true);
+    this.audio.unlock();
+    this.lastFrameTime = performance.now();
+    this.touchControls?.setActive(true);
+  }
+
+  private handlePauseClick(): void {
+    if (!this.input.isTouchDevice || this.phase !== 'playing' || this.paused) return;
+    this.pauseForInterruption();
+  }
+
+  private pauseForInterruption(): void {
+    if (this.phase !== 'playing' || this.paused) return;
+    this.paused = true;
+    this.touchControls?.setActive(false);
+    this.hud.showOverlay(this.hasStarted, 'Paused · Tap RESUME OPERATION to continue');
   }
 
   private resetMatch(): void {
@@ -240,6 +284,18 @@ export class Game {
       'Pointer lock was blocked. Click again to capture the mouse.',
     );
   }
+
+  private handleWindowBlur = (): void => {
+    if (this.input.isTouchDevice) this.pauseForInterruption();
+  };
+
+  private handleVisibilityChange = (): void => {
+    if (document.hidden && this.input.isTouchDevice) this.pauseForInterruption();
+  };
+
+  private handleOrientationChange = (): void => {
+    if (this.input.isTouchDevice && this.portraitQuery.matches) this.pauseForInterruption();
+  };
 
   private handleAction(action: InputAction): void {
     if (action === 'mute') {
@@ -477,6 +533,7 @@ export class Game {
     if (this.phase === 'ended') return;
     this.phase = 'ended';
     this.paused = true;
+    this.touchControls?.setActive(false);
     this.input.exitPointerLock();
     this.hud.showMatchEnd({
       winner,

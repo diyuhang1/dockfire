@@ -226,6 +226,9 @@ export class Player implements Actor {
     if (action === 'reload') this.startReload(events);
     else if (action === 'weapon-rifle') this.switchWeapon('rifle', events);
     else if (action === 'weapon-pistol') this.switchWeapon('pistol', events);
+    else if (action === 'weapon-swap') {
+      this.switchWeapon(this.activeWeapon === 'rifle' ? 'pistol' : 'rifle', events);
+    }
   }
 
   private startReload(events: PlayerEvents): void {
@@ -262,7 +265,7 @@ export class Player implements Actor {
       return;
     }
 
-    if (input.pointerLocked) {
+    if (input.lookEnabled) {
       this.yaw = wrapAngle(this.yaw - look.dx * MOUSE_SENSITIVITY);
       this.pitch = clamp(this.pitch - look.dy * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
       this.lookDeltaX = look.dx;
@@ -285,12 +288,21 @@ export class Player implements Actor {
     if (this.crouchT > 0.992) this.crouchT = 1;
     this.crouching = this.crouchT > 0.55;
 
-    const forwardInput =
+    const touchMove = input.getMoveAxis();
+    const forwardInput = clamp(
       (input.isDown('KeyW') || input.isDown('ArrowUp') ? 1 : 0) -
-      (input.isDown('KeyS') || input.isDown('ArrowDown') ? 1 : 0);
-    const rightInput =
+        (input.isDown('KeyS') || input.isDown('ArrowDown') ? 1 : 0) +
+        touchMove.y,
+      -1,
+      1,
+    );
+    const rightInput = clamp(
       (input.isDown('KeyD') || input.isDown('ArrowRight') ? 1 : 0) -
-      (input.isDown('KeyA') || input.isDown('ArrowLeft') ? 1 : 0);
+        (input.isDown('KeyA') || input.isDown('ArrowLeft') ? 1 : 0) +
+        touchMove.x,
+      -1,
+      1,
+    );
     this.strafeInput = rightInput;
     const walkKey = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     this.walking = walkKey && (forwardInput !== 0 || rightInput !== 0) && !this.crouching;
@@ -303,10 +315,12 @@ export class Player implements Actor {
     let wishX = -sinYaw * forwardInput + cosYaw * rightInput;
     let wishZ = -cosYaw * forwardInput - sinYaw * rightInput;
     const wishLength = Math.hypot(wishX, wishZ);
+    const moveScale = Math.min(1, wishLength);
     if (wishLength > 0) {
       wishX /= wishLength;
       wishZ /= wishLength;
     }
+    const targetSpeed = maxSpeed * moveScale;
 
     const jumpDown = input.isDown('Space');
     const jumpPressed = jumpDown && !this.jumpHeld;
@@ -323,8 +337,8 @@ export class Player implements Actor {
     if (this.grounded) {
       if (wishLength > 0) {
         const accel = GROUND_ACCEL * dt;
-        this.velocity.x = moveToward(this.velocity.x, wishX * maxSpeed, accel);
-        this.velocity.z = moveToward(this.velocity.z, wishZ * maxSpeed, accel);
+        this.velocity.x = moveToward(this.velocity.x, wishX * targetSpeed, accel);
+        this.velocity.z = moveToward(this.velocity.z, wishZ * targetSpeed, accel);
       } else {
         const decel = GROUND_FRICTION * dt;
         this.velocity.x = moveToward(this.velocity.x, 0, decel);
@@ -334,8 +348,8 @@ export class Player implements Actor {
     } else {
       if (wishLength > 0) {
         const accel = AIR_ACCEL * dt;
-        this.velocity.x = moveToward(this.velocity.x, wishX * maxSpeed, accel);
-        this.velocity.z = moveToward(this.velocity.z, wishZ * maxSpeed, accel);
+        this.velocity.x = moveToward(this.velocity.x, wishX * targetSpeed, accel);
+        this.velocity.z = moveToward(this.velocity.z, wishZ * targetSpeed, accel);
         const horizontal = Math.hypot(this.velocity.x, this.velocity.z);
         if (horizontal > RUN_SPEED) {
           this.velocity.x *= RUN_SPEED / horizontal;

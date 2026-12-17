@@ -1,4 +1,11 @@
-export type InputAction = 'reload' | 'weapon-rifle' | 'weapon-pistol' | 'mute';
+export type InputAction =
+  | 'reload'
+  | 'weapon-rifle'
+  | 'weapon-pistol'
+  | 'weapon-swap'
+  | 'mute';
+
+const LOOK_EVENT_LIMIT = 320;
 
 const HANDLED_KEYS = new Set([
   'KeyW',
@@ -26,6 +33,11 @@ export class Input {
   private lookDX = 0;
   private lookDY = 0;
   private firePressed = false;
+  private touchMoveX = 0;
+  private touchMoveY = 0;
+  private touchActive = false;
+
+  readonly isTouchDevice = detectTouchDevice();
 
   mouseDown = false;
   pointerLocked = false;
@@ -67,6 +79,14 @@ export class Input {
     return this.keys.has(code);
   }
 
+  get lookEnabled(): boolean {
+    return this.pointerLocked || this.touchActive;
+  }
+
+  getMoveAxis(): { x: number; y: number } {
+    return { x: this.touchMoveX, y: this.touchMoveY };
+  }
+
   consumeLook(): { dx: number; dy: number } {
     const result = { dx: this.lookDX, dy: this.lookDY };
     this.lookDX = 0;
@@ -85,7 +105,50 @@ export class Input {
     this.firePressed = false;
     this.lookDX = 0;
     this.lookDY = 0;
+    this.touchMoveX = 0;
+    this.touchMoveY = 0;
     this.keys.clear();
+  }
+
+  setTouchActive(active: boolean): void {
+    if (this.touchActive === active) return;
+    this.touchActive = active;
+    this.resetTransient();
+  }
+
+  setTouchMove(x: number, y: number): void {
+    if (!this.touchActive) {
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
+      return;
+    }
+    this.touchMoveX = Math.max(-1, Math.min(1, x));
+    this.touchMoveY = Math.max(-1, Math.min(1, y));
+  }
+
+  addTouchLook(dx: number, dy: number): void {
+    if (!this.touchActive) return;
+    this.lookDX += Math.max(-LOOK_EVENT_LIMIT, Math.min(LOOK_EVENT_LIMIT, dx));
+    this.lookDY += Math.max(-LOOK_EVENT_LIMIT, Math.min(LOOK_EVENT_LIMIT, dy));
+  }
+
+  setTouchFire(held: boolean): void {
+    if (!this.touchActive) {
+      this.mouseDown = false;
+      return;
+    }
+    this.mouseDown = held;
+    if (held) this.firePressed = true;
+  }
+
+  setVirtualKey(code: string, down: boolean): void {
+    if (down) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+
+  triggerAction(action: InputAction): void {
+    if (!this.touchActive) return;
+    this.onAction?.(action);
   }
 
   private handleKeyDown = (event: KeyboardEvent): void => {
@@ -109,8 +172,8 @@ export class Input {
 
   private handleMouseMove = (event: MouseEvent): void => {
     if (!this.pointerLocked) return;
-    this.lookDX += Math.max(-320, Math.min(320, event.movementX));
-    this.lookDY += Math.max(-320, Math.min(320, event.movementY));
+    this.lookDX += Math.max(-LOOK_EVENT_LIMIT, Math.min(LOOK_EVENT_LIMIT, event.movementX));
+    this.lookDY += Math.max(-LOOK_EVENT_LIMIT, Math.min(LOOK_EVENT_LIMIT, event.movementY));
   };
 
   private handleMouseDown = (event: MouseEvent): void => {
@@ -139,4 +202,11 @@ export class Input {
   private handleContextMenu = (event: Event): void => {
     event.preventDefault();
   };
+}
+
+function detectTouchDevice(): boolean {
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(hover: none)').matches
+  );
 }

@@ -86,19 +86,27 @@ export class HUD {
   private readonly respawnOverlay = byId('respawn-overlay');
   private readonly respawnCount = byId('respawn-count');
   private readonly muteIndicator = byId('mute-indicator');
+  private readonly pauseButton = byId<HTMLButtonElement>('pause-button');
 
   private vignette = 0;
   private lastCtScore = -1;
   private lastTScore = -1;
   private errorTimer = 0;
   private readonly defaultNote = 'Click to lock the mouse · Esc releases it · Desktop keyboard + mouse';
+  private touchMode = false;
 
   onDeploy?: () => void;
   onRematch?: () => void;
+  onPause?: () => void;
 
   constructor() {
     this.deployButton.addEventListener('click', () => this.onDeploy?.());
     byId('rematch-button').addEventListener('click', () => this.onRematch?.());
+    this.pauseButton.addEventListener('click', () => this.onPause?.());
+  }
+
+  setTouchMode(enabled: boolean): void {
+    this.touchMode = enabled;
   }
 
   update(dt: number, state: HudState): void {
@@ -144,7 +152,7 @@ export class HUD {
         this.reloadHint.textContent = 'SWITCHING';
         this.reloadHint.className = 'reload-hint visible';
       } else if (state.ammo <= 0) {
-        this.reloadHint.textContent = 'R — RELOAD';
+        this.reloadHint.textContent = this.touchMode ? 'TAP RELOAD' : 'R — RELOAD';
         this.reloadHint.className = 'reload-hint visible pulse';
       } else {
         this.reloadHint.className = 'reload-hint';
@@ -243,7 +251,11 @@ export class HUD {
       ? '<span class="live-dot paused"></span> OPERATION PAUSED'
       : '<span class="live-dot"></span> TACTICAL SANDBOX // M1';
     this.deployButton.textContent = paused ? 'RESUME OPERATION' : 'DEPLOY TO DOCK';
-    this.overlayNote.textContent = note ?? this.defaultNote;
+    this.overlayNote.textContent =
+      note ??
+      (this.touchMode
+        ? 'Left stick to move · Swipe right to aim · Pause anytime'
+        : this.defaultNote);
   }
 
   hideOverlay(): void {
