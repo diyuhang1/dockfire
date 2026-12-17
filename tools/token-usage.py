@@ -169,13 +169,13 @@ def fmt(n):
 
 
 def print_table(sessions, show_turns):
-    header = f"{'Session':<22} {'Who':<26} {'Model':<24} {'Calls':>6} {'Input':>12} {'Cached':>12} {'Output':>9} {'Reason':>8} {'Total':>12}"
+    header = f"{'Session':<22} {'Who':<44} {'Model':<24} {'Calls':>6} {'Input':>12} {'Cached':>12} {'Output':>9} {'Reason':>8} {'Total':>12}"
     print(header)
     print("-" * len(header))
     grand = collections.Counter()
     by_model = collections.defaultdict(collections.Counter)
     for s in sessions:
-        who = s["cwd"].replace("/root/.orca/bots/bot", "bot-home") or "?"
+        who = s["cwd"].replace("/root/.orca/bots/bot", "bot-home").replace("/root/orca/workspaces/", "ws/") or "?"
         models = ",".join(sorted(s["models"])) or "unknown"
         u = s["usage"]
         for f in FIELDS:
@@ -183,20 +183,20 @@ def print_table(sessions, show_turns):
         by_model[models].update(u)
         label = s["started_at"][:19].replace("T", " ")
         print(
-            f"{label:<22} {who[-25:]:<26} {models[:23]:<24} {s['calls']:>6} "
+            f"{label:<22} {who[-43:]:<44} {models[:23]:<24} {s['calls']:>6} "
             f"{fmt(u['input_tokens']):>12} {fmt(u['cached_input_tokens']):>12} {fmt(u['output_tokens']):>9} "
             f"{fmt(u['reasoning_output_tokens']):>8} {fmt(u['total_tokens']):>12}"
         )
         if show_turns:
             for t in s["turns"]:
                 print(
-                    f"  {'turn ' + t['turn_id'][:8]:<20} {'':<26} {t['model'][:23]:<24} {t['calls']:>6} "
+                    f"  {'turn ' + t['turn_id'][:8]:<20} {'':<44} {t['model'][:23]:<24} {t['calls']:>6} "
                     f"{fmt(t['input_tokens']):>12} {fmt(t['cached_input_tokens']):>12} {fmt(t['output_tokens']):>9} "
                     f"{fmt(t['reasoning_output_tokens']):>8} {fmt(t['total_tokens']):>12}"
                 )
     print("-" * len(header))
     print(
-        f"{'TOTAL':<22} {'':<26} {'':<24} {sum(s['calls'] for s in sessions):>6} "
+        f"{'TOTAL':<22} {'':<44} {'':<24} {sum(s['calls'] for s in sessions):>6} "
         f"{fmt(grand['input_tokens']):>12} {fmt(grand['cached_input_tokens']):>12} {fmt(grand['output_tokens']):>9} "
         f"{fmt(grand['reasoning_output_tokens']):>8} {fmt(grand['total_tokens']):>12}"
     )
