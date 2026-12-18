@@ -1,4 +1,5 @@
 import type { Input } from './input';
+import type { GameMode } from './types';
 
 const JOYSTICK_DEADZONE = 0.14;
 const JOYSTICK_TRAVEL_RATIO = 0.3;
@@ -21,17 +22,24 @@ export class TouchControls {
   private readonly swapButton = byId<HTMLButtonElement>('touch-swap');
   private readonly jumpButton = byId<HTMLButtonElement>('touch-jump');
   private readonly crouchButton = byId<HTMLButtonElement>('touch-crouch');
+  private readonly interactButton = byId<HTMLButtonElement>('touch-interact');
+  private readonly buyButton = byId<HTMLButtonElement>('touch-buy');
 
   private active = false;
+  private mode: GameMode = 'bomb';
   private joystickPointerId: number | null = null;
   private lookPointerId: number | null = null;
   private firePointerId: number | null = null;
   private jumpPointerId: number | null = null;
+  private interactPointerId: number | null = null;
   private lookLastX = 0;
   private lookLastY = 0;
   private jumpPressedAt = 0;
   private jumpReleaseTimer = 0;
   private crouchToggled = false;
+  private interactLabel = 'USE';
+  private interactSignature = '';
+  private buyVisible = false;
 
   constructor(private readonly input: Input) {
     this.joystick.addEventListener('pointerdown', this.handleJoystickDown);
@@ -59,6 +67,12 @@ export class TouchControls {
     this.reloadButton.addEventListener('click', this.handleReloadClick);
     this.swapButton.addEventListener('click', this.handleSwapClick);
     this.crouchButton.addEventListener('click', this.handleCrouchClick);
+    this.buyButton.addEventListener('click', this.handleBuyClick);
+
+    this.interactButton.addEventListener('pointerdown', this.handleInteractDown);
+    this.interactButton.addEventListener('pointerup', this.handleInteractUp);
+    this.interactButton.addEventListener('pointercancel', this.handleInteractUp);
+    this.interactButton.addEventListener('lostpointercapture', this.handleInteractUp);
     this.root.addEventListener('contextmenu', this.handleBlockedEvent);
     this.root.addEventListener('selectstart', this.handleBlockedEvent);
   }
@@ -71,16 +85,61 @@ export class TouchControls {
     this.root.classList.toggle('active', active);
   }
 
+  setMode(mode: GameMode): void {
+    this.mode = mode;
+    const bombMode = mode === 'bomb';
+    this.interactButton.classList.toggle('hidden', !bombMode);
+    if (!bombMode) this.setInteractState('USE', false);
+    this.setBuyAvailable(false);
+    this.interactSignature = '';
+    this.buyVisible = false;
+  }
+
+  setInteractState(label: string, available: boolean): void {
+    const enabled = available && this.mode === 'bomb';
+    const signature = `${label}|${enabled}`;
+    if (signature !== this.interactSignature) {
+      this.interactSignature = signature;
+      if (this.interactLabel !== label) {
+        this.interactLabel = label;
+        this.interactButton.textContent = label;
+      }
+      this.interactButton.disabled = !enabled;
+      this.interactButton.setAttribute(
+        'aria-label',
+        enabled ? `Hold to ${label.toLowerCase()} bomb` : 'Bomb action unavailable',
+      );
+    }
+    if (!enabled) {
+      if (this.interactPointerId !== null) {
+        this.releaseCapture(this.interactButton, this.interactPointerId);
+        this.interactPointerId = null;
+      }
+      this.interactButton.classList.remove('active');
+      if (this.input.isDown('KeyE')) this.input.setVirtualKey('KeyE', false);
+    }
+  }
+
+  setBuyAvailable(available: boolean): void {
+    const show = available && this.mode === 'bomb';
+    if (show === this.buyVisible && this.buyButton.classList.contains('hidden') === !show) return;
+    this.buyVisible = show;
+    this.buyButton.disabled = !show;
+    this.buyButton.classList.toggle('hidden', !show);
+  }
+
   private resetState(): void {
     this.releaseCapture(this.joystick, this.joystickPointerId);
     this.releaseCapture(this.lookZone, this.lookPointerId);
     this.releaseCapture(this.fireButton, this.firePointerId);
     this.releaseCapture(this.jumpButton, this.jumpPointerId);
+    this.releaseCapture(this.interactButton, this.interactPointerId);
 
     this.joystickPointerId = null;
     this.lookPointerId = null;
     this.firePointerId = null;
     this.jumpPointerId = null;
+    this.interactPointerId = null;
 
     window.clearTimeout(this.jumpReleaseTimer);
     this.jumpReleaseTimer = 0;
@@ -91,11 +150,13 @@ export class TouchControls {
     this.lookZone.classList.remove('active');
     this.fireButton.classList.remove('active');
     this.jumpButton.classList.remove('active');
+    this.interactButton.classList.remove('active');
     this.crouchButton.classList.remove('active');
     this.crouchButton.setAttribute('aria-pressed', 'false');
 
     this.input.setTouchMove(0, 0);
     this.input.setTouchFire(false);
+    this.input.setVirtualKey('KeyE', false);
     this.input.setVirtualKey('Space', false);
     this.input.setVirtualKey('KeyC', false);
   }
@@ -242,6 +303,27 @@ export class TouchControls {
     this.input.setVirtualKey('KeyC', this.crouchToggled);
     this.crouchButton.classList.toggle('active', this.crouchToggled);
     this.crouchButton.setAttribute('aria-pressed', String(this.crouchToggled));
+  };
+
+  private handleInteractDown = (event: PointerEvent): void => {
+    if (!this.active || this.interactButton.disabled || this.interactPointerId !== null) return;
+    event.preventDefault();
+    this.interactPointerId = event.pointerId;
+    this.interactButton.setPointerCapture(event.pointerId);
+    this.interactButton.classList.add('active');
+    this.input.setVirtualKey('KeyE', true);
+  };
+
+  private handleInteractUp = (event: PointerEvent): void => {
+    if (event.pointerId !== this.interactPointerId) return;
+    this.interactPointerId = null;
+    this.interactButton.classList.remove('active');
+    this.input.setVirtualKey('KeyE', false);
+  };
+
+  private handleBuyClick = (event: MouseEvent): void => {
+    event.preventDefault();
+    if (this.active && !this.buyButton.disabled) this.input.triggerAction('buy-menu');
   };
 
   private handleBlockedEvent = (event: Event): void => {

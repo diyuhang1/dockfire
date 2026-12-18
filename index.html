@@ -15,21 +15,49 @@
 
       <div id="hud" class="hud hidden" aria-hidden="true">
         <div class="hud-score">
-          <div class="team-score ct">
+          <div class="team-score ct" id="team-score-ct">
             <span class="team-tag">CT</span>
             <span class="team-points" id="score-ct">0</span>
           </div>
           <div class="mode-block">
-            <span class="mode-title">DOCK // TEAM DEATHMATCH</span>
-            <span class="mode-goal">FIRST TO 20 ELIMINATIONS</span>
+            <span class="mode-title" id="mode-title">DOCK // BOMB DEFUSAL</span>
+            <div class="round-clock-row" id="round-clock-row">
+              <span class="round-timer" id="round-timer">0:15</span>
+              <span class="round-phase-label" id="round-phase-label">ROUND 1 · BUY</span>
+            </div>
+            <span class="mode-goal" id="mode-goal">FIRST TO 8 · SWAP AT 5</span>
           </div>
-          <div class="team-score t">
+          <div class="team-score t" id="team-score-t">
             <span class="team-points" id="score-t">0</span>
             <span class="team-tag">T</span>
           </div>
         </div>
 
+        <div id="bomb-hud" class="bomb-hud hidden" aria-live="polite">
+          <span class="bomb-indicator" id="bomb-indicator"></span>
+          <span class="bomb-label" id="bomb-label">BOMB IDLE</span>
+          <span class="bomb-timer" id="bomb-timer"></span>
+        </div>
+
         <div id="kill-feed" class="kill-feed" aria-live="polite"></div>
+
+        <div id="action-panel" class="action-panel hidden" aria-live="polite">
+          <div class="action-label" id="action-label">PLANTING BOMB</div>
+          <div class="action-track"><div class="action-fill" id="action-fill"></div></div>
+          <div class="action-hint" id="action-hint">HOLD E</div>
+        </div>
+
+        <div id="phase-banner" class="phase-banner hidden" aria-live="polite">
+          <div class="phase-banner-title" id="phase-banner-title">ROUND LIVE</div>
+          <div class="phase-banner-sub" id="phase-banner-sub"></div>
+        </div>
+
+        <div id="round-overlay" class="round-overlay hidden" role="status" aria-live="polite">
+          <div class="round-result-kicker" id="round-result-kicker">ROUND 1 COMPLETE</div>
+          <div class="round-result-title" id="round-result-title">CT WINS</div>
+          <div class="round-result-reason" id="round-result-reason">Bomb defused</div>
+          <div class="round-result-next" id="round-result-next">NEXT ROUND IN 5.0s</div>
+        </div>
 
         <div id="crosshair" class="crosshair">
           <i class="ch-line ch-top"></i>
@@ -57,12 +85,22 @@
               <span class="health-unit">HP</span>
             </div>
             <div class="health-track"><div class="health-fill" id="health-fill"></div></div>
-            <div class="armor-line"><span>ARMOR</span><span id="armor-value">0</span></div>
+            <div class="armor-line">
+              <span>ARMOR</span>
+              <span class="armor-readout">
+                <span id="helmet-tag" class="helmet-tag hidden">HELMET</span>
+                <span id="armor-value">0</span>
+              </span>
+            </div>
+            <div class="cash-line hidden" id="cash-line">
+              <span>CASH</span>
+              <span id="money-value">$800</span>
+            </div>
           </section>
 
           <section class="weapon-panel">
             <div class="weapon-slots">
-              <span class="weapon-slot active" id="slot-rifle"><b>1</b> R7</span>
+              <span class="weapon-slot empty" id="slot-primary"><b>1</b> <span id="slot-primary-name">—</span></span>
               <span class="weapon-slot" id="slot-pistol"><b>2</b> P9</span>
             </div>
             <div class="weapon-title-row">
@@ -86,7 +124,14 @@
           <span><kbd>SPACE</kbd> JUMP</span>
           <span><kbd>R</kbd> RELOAD</span>
           <span><kbd>1</kbd><kbd>2</kbd> SWAP</span>
+          <span><kbd>E</kbd> PLANT / DEFUSE</span>
+          <span><kbd>B</kbd> BUY</span>
           <span><kbd>M</kbd> AUDIO</span>
+        </div>
+
+        <div id="spectate-banner" class="spectate-banner hidden">
+          <span class="spectate-kicker">SPECTATING</span>
+          <span id="spectate-name">SABLE</span>
         </div>
 
         <div id="respawn-overlay" class="respawn-overlay hidden">
@@ -150,18 +195,58 @@
               JUMP
             </button>
           </div>
+          <button
+            id="touch-buy"
+            class="touch-buy-button"
+            type="button"
+            aria-label="Open buy menu"
+            disabled
+          >
+            BUY
+          </button>
+          <button
+            id="touch-interact"
+            class="touch-interact-button"
+            type="button"
+            aria-label="Plant or defuse bomb"
+            disabled
+          >
+            USE
+          </button>
         </div>
       </div>
 
       <div id="overlay" class="overlay">
         <div class="overlay-card">
-          <div class="eyebrow" id="overlay-eyebrow"><span class="live-dot"></span> TACTICAL SANDBOX // M1</div>
-          <h1 class="brand">QUICK<span>STRIKE</span></h1>
-          <div class="map-subtitle">DOCK // SITE A // TEAM DEATHMATCH</div>
+          <div class="eyebrow" id="overlay-eyebrow"><span class="live-dot"></span> TACTICAL SHOOTER // M2</div>
+          <h1 class="brand">DOCK<span>FIRE</span></h1>
+          <div class="map-subtitle">DOCK // SITE A // BOMB DEFUSAL</div>
           <p class="brief">
-            Blue team <strong>CT</strong> holds the dock against orange <strong>T</strong> raiders.
-            Lead two bot allies in a 3v3 sandbox—first team to 20 eliminations takes the map.
+            Blue <strong>CT</strong> defuses the bomb; orange <strong>T</strong> plants it at Site A.
+            First to 8 rounds wins with a side swap after 5. Buy during buy phase and survive to keep your gear.
           </p>
+          <div class="mode-select" id="mode-select" role="radiogroup" aria-label="Select game mode">
+            <button
+              class="mode-option active"
+              type="button"
+              data-mode="bomb"
+              role="radio"
+              aria-checked="true"
+            >
+              <span class="mode-option-title">BOMB 3V3</span>
+              <span class="mode-option-sub">First to 8 · Swap at 5 · Buy economy</span>
+            </button>
+            <button
+              class="mode-option"
+              type="button"
+              data-mode="deathmatch"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="mode-option-title">DEATHMATCH SANDBOX</span>
+              <span class="mode-option-sub">3v3 · First to 20 eliminations · Respawns</span>
+            </button>
+          </div>
           <div class="controls-grid desktop-controls">
             <div class="control"><kbd>W A S D</kbd><span>Move</span></div>
             <div class="control"><kbd>Mouse</kbd><span>Look</span></div>
@@ -170,8 +255,11 @@
             <div class="control"><kbd>C / Ctrl</kbd><span>Hold to crouch</span></div>
             <div class="control"><kbd>Shift</kbd><span>Walk (quiet, accurate)</span></div>
             <div class="control"><kbd>R</kbd><span>Reload</span></div>
-            <div class="control"><kbd>1 / 2</kbd><span>Rifle / pistol</span></div>
+            <div class="control"><kbd>1 / 2</kbd><span>Primary / pistol</span></div>
+            <div class="control"><kbd>E</kbd><span>Plant / defuse bomb</span></div>
+            <div class="control"><kbd>B</kbd><span>Open buy menu</span></div>
             <div class="control"><kbd>M</kbd><span>Mute audio</span></div>
+            <div class="control"><kbd>Esc</kbd><span>Release mouse / close</span></div>
           </div>
           <div class="controls-grid touch-help">
             <div class="control"><kbd>Left stick</kbd><span>Move</span></div>
@@ -179,12 +267,39 @@
             <div class="control"><kbd>FIRE</kbd><span>Hold to shoot</span></div>
             <div class="control"><kbd>JUMP / CROUCH</kbd><span>Jump / toggle crouch</span></div>
             <div class="control"><kbd>RELOAD</kbd><span>Reload weapon</span></div>
-            <div class="control"><kbd>SWAP</kbd><span>Rifle / pistol</span></div>
+            <div class="control"><kbd>SWAP</kbd><span>Primary / pistol</span></div>
+            <div class="control"><kbd>USE</kbd><span>Hold to plant / defuse</span></div>
+            <div class="control"><kbd>BUY</kbd><span>Open armory in buy phase</span></div>
           </div>
           <button id="deploy-button" class="deploy-button" type="button">DEPLOY TO DOCK</button>
           <div id="overlay-note" class="overlay-note">Click to lock the mouse · Esc releases it · Desktop keyboard + mouse</div>
         </div>
-        <div class="overlay-meta">DF // GREYBOX PLAYABLE // BUILD 0.1</div>
+        <div class="overlay-meta">DF // BOMB DEFUSAL + ECONOMY // M2</div>
+      </div>
+
+      <div id="buy-menu" class="overlay buy-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="buy-title">
+        <div class="overlay-card buy-card">
+          <div class="buy-header">
+            <div>
+              <div class="eyebrow"><span class="live-dot"></span> BUY PHASE // <span id="buy-round">ROUND 1</span></div>
+              <h2 class="buy-title" id="buy-title">ARMORY</h2>
+            </div>
+            <div class="buy-money">
+              <span>AVAILABLE</span>
+              <strong id="buy-money-value">$800</strong>
+            </div>
+          </div>
+          <div class="buy-timer-row">
+            <span>Buy phase closes in <b id="buy-timer">0:15</b></span>
+            <span>Survive the round to keep your gear.</span>
+          </div>
+          <div id="buy-items" class="buy-items"></div>
+          <div class="buy-foot">
+            <span class="buy-hint desktop">Click an item or press 1–5 · B / Esc closes</span>
+            <span class="buy-hint touch">Tap an item to purchase · close when ready</span>
+            <button id="buy-close" class="buy-close-button" type="button">CLOSE</button>
+          </div>
+        </div>
       </div>
 
       <div id="match-overlay" class="overlay hidden">
@@ -198,7 +313,10 @@
           </div>
           <div class="result-reason" id="result-reason">CT secured the dock.</div>
           <div class="result-stats" id="result-stats">YOU — 0 ELIMS / 0 DEATHS / 0 HEADSHOTS</div>
-          <button id="rematch-button" class="deploy-button" type="button">REDEPLOY</button>
+          <div class="result-actions">
+            <button id="rematch-button" class="deploy-button" type="button">REMATCH</button>
+            <button id="change-mode-button" class="secondary-button" type="button">CHANGE MODE</button>
+          </div>
         </div>
       </div>
 
