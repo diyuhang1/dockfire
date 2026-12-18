@@ -40,6 +40,8 @@ export interface ArenaData {
   siteA: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
+export const SITE_A = { minX: 8, maxX: 21, minZ: -19, maxZ: -8 };
+
 const BOXES: BoxDefinition[] = [
   // Perimeter
   { name: 'wall-north', x: 0, z: -29.5, w: 60, d: 1, h: 4.5, material: 'outer', kind: 'outer' },
@@ -706,6 +708,6 @@ export function buildArena(scene: THREE.Scene): ArenaData {
     colliders,
     spawns,
     patrolPoints,
-    siteA: { minX: 8, maxX: 21, minZ: -19, maxZ: -8 },
+    siteA: { ...SITE_A },
   };
 }

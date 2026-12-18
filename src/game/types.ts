@@ -1,6 +1,14 @@
 export type Team = 'CT' | 'T';
 export type HitZone = 'head' | 'body';
-export type WeaponId = 'rifle' | 'pistol';
+export type WeaponId = 'rifle' | 'smg' | 'pistol';
+export type GameMode = 'bomb' | 'deathmatch';
+export type RoundPhase = 'buy' | 'live' | 'roundEnd';
+export type BombStatus = 'idle' | 'carried' | 'planted' | 'exploded' | 'defused';
+export type RoundWinReason =
+  | 'elimination'
+  | 'bomb-exploded'
+  | 'bomb-defused'
+  | 'time-expired';
 
 export interface Vec3 {
   x: number;

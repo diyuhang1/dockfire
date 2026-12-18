@@ -86,6 +86,25 @@ const PISTOL_RECOIL: RecoilStep[] = [
   { pitch: 0.004, yaw: 0.0 },
 ];
 
+const SMG_RECOIL: RecoilStep[] = [
+  { pitch: 0.0042, yaw: 0.0 },
+  { pitch: 0.0052, yaw: 0.0015 },
+  { pitch: 0.0058, yaw: 0.003 },
+  { pitch: 0.0062, yaw: 0.002 },
+  { pitch: 0.006, yaw: -0.002 },
+  { pitch: 0.0056, yaw: -0.005 },
+  { pitch: 0.0052, yaw: -0.007 },
+  { pitch: 0.0048, yaw: -0.006 },
+  { pitch: 0.0045, yaw: -0.003 },
+  { pitch: 0.0042, yaw: 0.001 },
+  { pitch: 0.004, yaw: 0.0045 },
+  { pitch: 0.0038, yaw: 0.0065 },
+  { pitch: 0.0036, yaw: 0.006 },
+  { pitch: 0.0034, yaw: 0.003 },
+  { pitch: 0.0032, yaw: -0.001 },
+  { pitch: 0.003, yaw: -0.004 },
+];
+
 export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
   rifle: {
     id: 'rifle',
@@ -111,6 +130,31 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     botBurstMin: 3,
     botBurstMax: 5,
     botAimInaccuracy: 0.028,
+  },
+  smg: {
+    id: 'smg',
+    name: 'VX9 SMG',
+    shortName: 'VX9',
+    slot: 1,
+    mode: 'auto',
+    damage: 24,
+    headMultiplier: 2.9,
+    fireRate: 13.3,
+    magSize: 32,
+    reloadTime: 1.85,
+    switchTime: 0.26,
+    falloffStart: 12,
+    falloffEnd: 28,
+    minFalloff: 0.55,
+    baseSpreadRad: 0.0055,
+    moveSpreadRad: 0.022,
+    airSpreadRad: 0.075,
+    crouchSpreadScale: 0.75,
+    recoilPattern: SMG_RECOIL,
+    botSpreadRad: 0.026,
+    botBurstMin: 4,
+    botBurstMax: 7,
+    botAimInaccuracy: 0.032,
   },
   pistol: {
     id: 'pistol',
@@ -139,7 +183,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
   },
 };
 
-export const WEAPON_ORDER: WeaponId[] = ['rifle', 'pistol'];
+export const WEAPON_ORDER: WeaponId[] = ['rifle', 'smg', 'pistol'];
 
 export function createWeaponRuntime(weapon: WeaponDefinition): WeaponRuntime {
   return { ammo: weapon.magSize };

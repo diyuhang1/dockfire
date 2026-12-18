@@ -3,7 +3,12 @@ export type InputAction =
   | 'weapon-rifle'
   | 'weapon-pistol'
   | 'weapon-swap'
-  | 'mute';
+  | 'mute'
+  | 'buy-menu'
+  | 'buy-3'
+  | 'buy-4'
+  | 'buy-5'
+  | 'cancel';
 
 const LOOK_EVENT_LIMIT = 320;
 
@@ -13,6 +18,8 @@ const HANDLED_KEYS = new Set([
   'KeyS',
   'KeyD',
   'KeyC',
+  'KeyE',
+  'KeyB',
   'KeyR',
   'KeyM',
   'Space',
@@ -22,6 +29,9 @@ const HANDLED_KEYS = new Set([
   'ControlRight',
   'Digit1',
   'Digit2',
+  'Digit3',
+  'Digit4',
+  'Digit5',
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
@@ -159,6 +169,11 @@ export class Input {
     if (event.code === 'KeyR') this.onAction?.('reload');
     else if (event.code === 'Digit1') this.onAction?.('weapon-rifle');
     else if (event.code === 'Digit2') this.onAction?.('weapon-pistol');
+    else if (event.code === 'Digit3') this.onAction?.('buy-3');
+    else if (event.code === 'Digit4') this.onAction?.('buy-4');
+    else if (event.code === 'Digit5') this.onAction?.('buy-5');
+    else if (event.code === 'KeyB') this.onAction?.('buy-menu');
+    else if (event.code === 'Escape') this.onAction?.('cancel');
     else if (event.code === 'KeyM') this.onAction?.('mute');
   };
 

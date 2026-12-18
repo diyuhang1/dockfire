@@ -4,6 +4,22 @@ export const ARENA_SIZE = 60;
 export const HALF_ARENA = ARENA_SIZE / 2;
 export const MATCH_KILLS = 20;
 
+export const MATCH_ROUNDS_TO_WIN = 8;
+export const HALF_TIME_ROUNDS = 5;
+export const BUY_PHASE_TIME = 15;
+export const ROUND_TIME = 115;
+export const ROUND_END_TIME = 5;
+export const BOMB_TIMER = 40;
+export const PLANT_TIME = 3;
+export const DEFUSE_TIME = 4;
+export const BOMB_DEFUSE_RANGE = 2.35;
+
+export const START_MONEY = 800;
+export const MAX_MONEY = 16000;
+export const ROUND_WIN_REWARD = 3000;
+export const LOSS_REWARDS = [1900, 2400, 2900] as const;
+export const KILL_REWARD = 300;
+
 export const PLAYER_RESPAWN_TIME = 2.0;
 export const BOT_RESPAWN_TIME = 2.4;
 

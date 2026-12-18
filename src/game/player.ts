@@ -18,11 +18,13 @@ import {
   WALK_SPEED,
 } from './config';
 import { canStandAt, moveAABB, type MoveResult } from './collision';
+import type { Loadout } from './economy';
 import type { Input, InputAction } from './input';
 import { clamp, damp, lerp, TAU } from './math';
-import type { Actor, Collider, Vec3, WeaponId } from './types';
+import type { Actor, Collider, Team, Vec3, WeaponId } from './types';
 import {
   WEAPONS,
+  WEAPON_ORDER,
   computeSpreadRad,
   createWeaponRuntime,
   type WeaponDefinition,
@@ -61,14 +63,16 @@ function wrapAngle(angle: number): number {
 export class Player implements Actor {
   readonly id = 'player';
   readonly name = 'YOU';
-  readonly team = 'CT' as const;
   readonly isPlayer = true;
   readonly maxHealth = MAX_HEALTH;
 
+  team: Team = 'CT';
   alive = true;
   health = MAX_HEALTH;
   armor = 0;
   helmet = false;
+  primaryWeapon: WeaponId | null = null;
+  frozen = false;
 
   readonly position: Vec3 = { x: 0, y: 0, z: 26.2 };
   readonly velocity: Vec3 = { x: 0, y: 0, z: 0 };
@@ -79,9 +83,10 @@ export class Player implements Actor {
   crouchT = 0;
   crouching = false;
   walking = false;
-  activeWeapon: WeaponId = 'rifle';
+  activeWeapon: WeaponId = 'pistol';
   readonly weaponState: Record<WeaponId, WeaponRuntime> = {
     rifle: createWeaponRuntime(WEAPONS.rifle),
+    smg: createWeaponRuntime(WEAPONS.smg),
     pistol: createWeaponRuntime(WEAPONS.pistol),
   };
 
@@ -158,7 +163,53 @@ export class Player implements Actor {
     return this.getSpreadRad() + this.bloom * 0.0022;
   }
 
-  setSpawn(spawn: SpawnLocation): void {
+  setTeam(team: Team): void {
+    this.team = team;
+  }
+
+  setFrozen(frozen: boolean): void {
+    this.frozen = frozen;
+  }
+
+  getLoadout(): Loadout {
+    return {
+      primary: this.primaryWeapon === 'rifle' || this.primaryWeapon === 'smg' ? this.primaryWeapon : null,
+      armor: clamp(this.armor, 0, MAX_HEALTH),
+      helmet: this.helmet,
+    };
+  }
+
+  setLoadout(loadout: Loadout, equipWeaponId?: WeaponId): void {
+    const previousPrimary = this.primaryWeapon;
+    this.primaryWeapon = loadout.primary;
+    this.armor = clamp(loadout.armor, 0, MAX_HEALTH);
+    this.helmet = loadout.helmet;
+
+    if (loadout.primary && loadout.primary !== previousPrimary) {
+      this.weaponState[loadout.primary].ammo = WEAPONS[loadout.primary].magSize;
+    }
+
+    if (equipWeaponId) {
+      this.activeWeapon = equipWeaponId;
+    } else if (this.activeWeapon !== 'pistol' && this.activeWeapon !== this.primaryWeapon) {
+      this.activeWeapon = this.primaryWeapon ?? 'pistol';
+    }
+
+    if (this.activeWeapon !== 'pistol' && this.activeWeapon !== this.primaryWeapon) {
+      this.activeWeapon = 'pistol';
+    }
+
+    this.cooldown = 0;
+    this.switchTimer = 0;
+    this.reloading = false;
+    this.reloadElapsed = 0;
+    this.sprayIndex = 0;
+  }
+
+  setSpawn(
+    spawn: SpawnLocation,
+    loadout: Loadout = { primary: 'rifle', armor: 0, helmet: false },
+  ): void {
     this.position.x = spawn.x;
     this.position.y = 0;
     this.position.z = spawn.z;
@@ -169,15 +220,17 @@ export class Player implements Actor {
     this.pitch = 0;
     this.alive = true;
     this.health = MAX_HEALTH;
-    this.armor = 0;
-    this.helmet = false;
+    this.armor = clamp(loadout.armor, 0, MAX_HEALTH);
+    this.helmet = loadout.helmet;
+    this.primaryWeapon = loadout.primary;
     this.grounded = true;
     this.crouchT = 0;
     this.crouching = false;
     this.walking = false;
-    this.activeWeapon = 'rifle';
-    this.weaponState.rifle.ammo = WEAPONS.rifle.magSize;
-    this.weaponState.pistol.ammo = WEAPONS.pistol.magSize;
+    this.activeWeapon = loadout.primary ?? 'pistol';
+    for (const weaponId of WEAPON_ORDER) {
+      this.weaponState[weaponId].ammo = WEAPONS[weaponId].magSize;
+    }
     this.cooldown = 0;
     this.reloading = false;
     this.reloadElapsed = 0;
@@ -224,10 +277,13 @@ export class Player implements Actor {
   handleAction(action: InputAction, events: PlayerEvents): void {
     if (!this.alive) return;
     if (action === 'reload') this.startReload(events);
-    else if (action === 'weapon-rifle') this.switchWeapon('rifle', events);
+    else if (action === 'weapon-rifle') {
+      if (this.primaryWeapon) this.switchWeapon(this.primaryWeapon, events);
+    }
     else if (action === 'weapon-pistol') this.switchWeapon('pistol', events);
     else if (action === 'weapon-swap') {
-      this.switchWeapon(this.activeWeapon === 'rifle' ? 'pistol' : 'rifle', events);
+      if (!this.primaryWeapon) return;
+      this.switchWeapon(this.activeWeapon === this.primaryWeapon ? 'pistol' : this.primaryWeapon, events);
     }
   }
 
@@ -273,6 +329,16 @@ export class Player implements Actor {
     } else {
       this.lookDeltaX = 0;
       this.lookDeltaY = 0;
+    }
+
+    if (this.frozen) {
+      this.velocity.x = 0;
+      this.velocity.y = 0;
+      this.velocity.z = 0;
+      this.currentSpeedRatio = 0;
+      this.crouching = this.crouchT > 0.55;
+      this.syncCamera();
+      return;
     }
 
     const wantsCrouch =

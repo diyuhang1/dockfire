@@ -26,6 +26,7 @@ interface BaseTransform {
 }
 
 const RIFLE_BASE: BaseTransform = { x: 0.245, y: -0.235, z: -0.48, rx: 0.012, ry: -0.055, rz: 0.015 };
+const SMG_BASE: BaseTransform = { x: 0.25, y: -0.23, z: -0.46, rx: 0.012, ry: -0.05, rz: 0.015 };
 const PISTOL_BASE: BaseTransform = { x: 0.25, y: -0.215, z: -0.47, rx: 0.01, ry: -0.045, rz: 0.012 };
 
 export class ViewModel {
@@ -33,12 +34,16 @@ export class ViewModel {
   readonly camera = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
 
   private readonly rifle = new THREE.Group();
+  private readonly smg = new THREE.Group();
   private readonly pistol = new THREE.Group();
   private readonly rifleMag = new THREE.Group();
+  private readonly smgMag = new THREE.Group();
   private readonly pistolMag = new THREE.Group();
   private rifleFlash = new THREE.Group();
+  private smgFlash = new THREE.Group();
   private pistolFlash = new THREE.Group();
   private readonly rifleFlashLight = new THREE.PointLight(0xffb35c, 0, 2.4, 2);
+  private readonly smgFlashLight = new THREE.PointLight(0xffc06d, 0, 2.3, 2);
   private readonly pistolFlashLight = new THREE.PointLight(0xffb35c, 0, 2.2, 2);
 
   private currentWeapon: WeaponId = 'rifle';
@@ -68,15 +73,19 @@ export class ViewModel {
     const sight = new THREE.MeshStandardMaterial({ color: 0x182026, roughness: 0.55, metalness: 0.3 });
 
     this.buildRifle(gunmetal, gunmetalLight, wood, polymer, sight);
+    this.buildSmg(gunmetal, gunmetalLight, polymer, sight);
     this.buildPistol(gunmetal, gunmetalLight, polymer, sight);
 
     this.rifle.position.set(RIFLE_BASE.x, RIFLE_BASE.y, RIFLE_BASE.z);
     this.rifle.rotation.set(RIFLE_BASE.rx, RIFLE_BASE.ry, RIFLE_BASE.rz);
+    this.smg.position.set(SMG_BASE.x, SMG_BASE.y, SMG_BASE.z);
+    this.smg.rotation.set(SMG_BASE.rx, SMG_BASE.ry, SMG_BASE.rz);
     this.pistol.position.set(PISTOL_BASE.x, PISTOL_BASE.y, PISTOL_BASE.z);
     this.pistol.rotation.set(PISTOL_BASE.rx, PISTOL_BASE.ry, PISTOL_BASE.rz);
+    this.smg.visible = false;
     this.pistol.visible = false;
 
-    this.scene.add(this.rifle, this.pistol);
+    this.scene.add(this.rifle, this.smg, this.pistol);
   }
 
   private addBox(
@@ -190,6 +199,38 @@ export class ViewModel {
     this.rifleFlash = this.buildFlash(group, 0, 0.012, -0.69, this.rifleFlashLight);
   }
 
+  private buildSmg(
+    gunmetal: THREE.Material,
+    gunmetalLight: THREE.Material,
+    polymer: THREE.Material,
+    sight: THREE.Material,
+  ): void {
+    const group = this.smg;
+
+    this.addBox(group, 0.1, 0.12, 0.34, 0, 0, 0.02, gunmetal);
+    this.addBox(group, 0.082, 0.045, 0.27, 0, 0.078, 0.01, gunmetalLight);
+    this.addCylinder(group, 0.02, 0.022, 0.16, 0, 0.012, -0.26, gunmetal);
+    this.addCylinder(group, 0.014, 0.014, 0.19, 0, 0.012, -0.435, gunmetal);
+    this.addBox(group, 0.07, 0.085, 0.18, 0, -0.004, -0.26, polymer);
+    this.addBox(group, 0.055, 0.155, 0.075, 0, -0.11, 0.12, polymer, -0.22);
+    this.addBox(group, 0.065, 0.1, 0.065, 0, -0.125, -0.03, gunmetal);
+    this.addBox(group, 0.04, 0.035, 0.18, 0, -0.07, -0.26, sight);
+    this.addBox(group, 0.022, 0.04, 0.06, 0, 0.088, 0.08, sight);
+    this.addBox(group, 0.045, 0.045, 0.12, 0, 0.065, -0.39, gunmetalLight);
+
+    this.addBox(group, 0.026, 0.026, 0.25, -0.045, 0.01, 0.25, gunmetal);
+    this.addBox(group, 0.026, 0.026, 0.25, 0.045, 0.01, 0.25, gunmetal);
+    this.addBox(group, 0.12, 0.095, 0.026, 0, 0.0, 0.375, polymer);
+    this.addBox(group, 0.075, 0.02, 0.05, 0, 0.068, 0.16, gunmetalLight);
+
+    this.smgMag.position.set(0, -0.07, -0.055);
+    this.addBox(this.smgMag, 0.055, 0.18, 0.078, 0, -0.075, 0, gunmetal, 0.08, 0, 0);
+    this.addBox(this.smgMag, 0.05, 0.025, 0.084, 0, -0.17, 0.01, gunmetalLight, 0.08, 0, 0);
+    group.add(this.smgMag);
+
+    this.smgFlash = this.buildFlash(group, 0, 0.012, -0.55, this.smgFlashLight);
+  }
+
   private buildPistol(
     gunmetal: THREE.Material,
     gunmetalLight: THREE.Material,
@@ -252,21 +293,37 @@ export class ViewModel {
     this.swayPitch = damp(this.swayPitch, swayPitchTarget, 11, dt);
 
     this.rifle.visible = state.alive && state.weaponId === 'rifle';
+    this.smg.visible = state.alive && state.weaponId === 'smg';
     this.pistol.visible = state.alive && state.weaponId === 'pistol';
 
-    const active = state.weaponId === 'rifle' ? this.rifle : this.pistol;
-    const base = state.weaponId === 'rifle' ? RIFLE_BASE : PISTOL_BASE;
-    const flash = state.weaponId === 'rifle' ? this.rifleFlash : this.pistolFlash;
-    const flashLight = state.weaponId === 'rifle' ? this.rifleFlashLight : this.pistolFlashLight;
-    const otherFlash = state.weaponId === 'rifle' ? this.pistolFlash : this.rifleFlash;
-    const otherLight = state.weaponId === 'rifle' ? this.pistolFlashLight : this.rifleFlashLight;
+    const active =
+      state.weaponId === 'rifle' ? this.rifle : state.weaponId === 'smg' ? this.smg : this.pistol;
+    const base =
+      state.weaponId === 'rifle' ? RIFLE_BASE : state.weaponId === 'smg' ? SMG_BASE : PISTOL_BASE;
+    const flash =
+      state.weaponId === 'rifle'
+        ? this.rifleFlash
+        : state.weaponId === 'smg'
+          ? this.smgFlash
+          : this.pistolFlash;
+    const flashLight =
+      state.weaponId === 'rifle'
+        ? this.rifleFlashLight
+        : state.weaponId === 'smg'
+          ? this.smgFlashLight
+          : this.pistolFlashLight;
+
+    this.rifleFlash.visible = false;
+    this.smgFlash.visible = false;
+    this.pistolFlash.visible = false;
+    this.rifleFlashLight.intensity = 0;
+    this.smgFlashLight.intensity = 0;
+    this.pistolFlashLight.intensity = 0;
 
     flash.visible = state.alive && this.flashTime > 0;
     flash.rotation.z = this.flashRot;
     flash.scale.setScalar(this.flashScale);
     flashLight.intensity = state.alive && this.flashTime > 0 ? 7 : 0;
-    otherFlash.visible = false;
-    otherLight.intensity = 0;
 
     const bobWeight = 1 - state.crouchAmount * 0.38;
     const bobX = Math.sin(this.bobTime) * 0.011 * this.bobAmp * bobWeight;
@@ -279,7 +336,7 @@ export class ViewModel {
     const switchRotX = 0.1 * switchProgress;
 
     const reloadWave = state.reloadProgress >= 0 ? Math.sin(clamp(state.reloadProgress, 0, 1) * Math.PI) : 0;
-    const reloadScale = state.weaponId === 'rifle' ? 1 : 0.72;
+    const reloadScale = state.weaponId === 'rifle' ? 1 : state.weaponId === 'smg' ? 0.86 : 0.72;
     const reloadY = -0.165 * reloadWave * reloadScale;
     const reloadX = -0.032 * reloadWave * reloadScale;
     const reloadRotZ = 0.43 * reloadWave * reloadScale;
@@ -306,6 +363,8 @@ export class ViewModel {
     const magDrop = reloadWave * 0.22;
     this.rifleMag.position.set(0, -0.072 - magDrop, -0.015 - magDrop * 0.08);
     this.rifleMag.rotation.x = magDrop * 0.45;
+    this.smgMag.position.set(0, -0.07 - magDrop * 0.85, -0.055 - magDrop * 0.04);
+    this.smgMag.rotation.x = magDrop * 0.35;
     this.pistolMag.position.set(0, -0.06 - magDrop * 0.55, 0.09);
   }
 }

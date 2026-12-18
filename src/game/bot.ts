@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { getBombSiteCenter, isInBombSite, type BombSite } from './bomb';
 import {
+  BOMB_DEFUSE_RANGE,
   BOT_HALF_WIDTH,
   BOT_HEIGHT,
   MAX_HEALTH,
@@ -10,14 +12,23 @@ import {
 import { moveAABB, segmentBlocked, type MoveResult } from './collision';
 import { angleDelta, clamp, damp, dampAngle, flatDistance, randomInt, randomRange, TAU } from './math';
 import type { NavGrid } from './nav';
-import type { Actor, Collider, Team, Vec3, WeaponId } from './types';
+import type { Actor, BombStatus, Collider, Team, Vec3, WeaponId } from './types';
 import { WEAPONS } from './weapons';
+
+export interface BotBombInfo {
+  status: BombStatus;
+  carrierId: string | null;
+  plantedPosition: Vec3 | null;
+  timer: number;
+}
 
 export interface BotContext {
   colliders: Collider[];
   nav: NavGrid;
   actors: Actor[];
   patrolPoints: Vec3[];
+  siteA: BombSite | null;
+  bomb: BotBombInfo | null;
   fireShot: (
     shooter: Bot,
     origin: Vec3,
@@ -48,14 +59,16 @@ type BotState = 'patrol' | 'chase' | 'engage' | 'dead';
 export class Bot implements Actor {
   readonly id: string;
   readonly name: string;
-  readonly team: Team;
   readonly isPlayer = false;
   readonly maxHealth = MAX_HEALTH;
 
+  team: Team;
   alive = true;
   health = MAX_HEALTH;
   armor = 0;
   helmet = false;
+  wantsPlant = false;
+  wantsDefuse = false;
   readonly position: Vec3 = { x: 0, y: 0, z: 0 };
   readonly velocity: Vec3 = { x: 0, y: 0, z: 0 };
   yaw = 0;
@@ -72,6 +85,10 @@ export class Bot implements Actor {
   private readonly legRight = new THREE.Group();
   private readonly gun = new THREE.Group();
   private readonly muzzleFlash: THREE.Mesh;
+  private bombPack: THREE.Mesh | null = null;
+  private teamPrimaryMaterial: THREE.MeshStandardMaterial | null = null;
+  private teamDarkMaterial: THREE.MeshStandardMaterial | null = null;
+  private teamGlowMaterial: THREE.MeshStandardMaterial | null = null;
 
   private state: BotState = 'patrol';
   private targetId: string | null = null;
@@ -186,6 +203,9 @@ export class Bot implements Actor {
       roughness: 0.48,
       metalness: 0.08,
     });
+    this.teamPrimaryMaterial = primary;
+    this.teamDarkMaterial = dark;
+    this.teamGlowMaterial = glow;
 
     // Legs with pivots at the hips so the low-poly walk reads clearly.
     this.legLeft.position.set(-0.17, 0.8, 0);
@@ -224,7 +244,32 @@ export class Bot implements Actor {
     this.gun.add(this.muzzleFlash);
     this.group.add(this.gun);
 
+    const bombMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffb347,
+      emissive: 0x6b3600,
+      emissiveIntensity: 0.55,
+      roughness: 0.55,
+      metalness: 0.18,
+    });
+    this.bombPack = this.makePart(this.group, 0.3, 0.28, 0.14, 0, 1.17, 0.24, bombMaterial);
+    this.bombPack.visible = false;
+
     this.group.name = `bot-${this.id}`;
+  }
+
+  setTeam(team: Team): void {
+    if (this.team === team) return;
+    this.team = team;
+    this.teamPrimaryMaterial?.color.setHex(TEAM_COLORS[team]);
+    this.teamDarkMaterial?.color.setHex(TEAM_DARK_COLORS[team]);
+    if (this.teamGlowMaterial) {
+      this.teamGlowMaterial.color.setHex(TEAM_COLORS[team]);
+      this.teamGlowMaterial.emissive.setHex(TEAM_COLORS[team]);
+    }
+  }
+
+  setBombCarrier(active: boolean): void {
+    if (this.bombPack) this.bombPack.visible = active;
   }
 
   respawn(spawn: BotSpawn): void {
@@ -267,6 +312,9 @@ export class Bot implements Actor {
     this.walkCycle = 0;
     this.stepDistance = 0;
     this.clock = 0;
+    this.wantsPlant = false;
+    this.wantsDefuse = false;
+    this.setBombCarrier(false);
     this.group.visible = true;
     this.group.position.set(this.position.x, 0, this.position.z);
     this.group.rotation.y = this.yaw;
@@ -284,6 +332,9 @@ export class Bot implements Actor {
     this.targetId = null;
     this.visibleTarget = false;
     this.lastKnown = null;
+    this.wantsPlant = false;
+    this.wantsDefuse = false;
+    this.setBombCarrier(false);
     this.path = [];
     this.destination = null;
     this.muzzleFlashTimer = 0;
@@ -513,6 +564,10 @@ export class Bot implements Actor {
   }
 
   private pickPatrolGoal(ctx: BotContext): Vec3 {
+    if (ctx.bomb && ctx.siteA && ctx.bomb.status === 'carried' && this.team === 'CT') {
+      return this.getSiteDefenseGoal(ctx.siteA);
+    }
+
     let goal: Vec3 = ctx.nav.randomNode();
     for (let attempt = 0; attempt < 4; attempt += 1) {
       if (ctx.patrolPoints.length > 0 && Math.random() < 0.72) {
@@ -527,6 +582,9 @@ export class Bot implements Actor {
   }
 
   private updatePatrol(dt: number, ctx: BotContext): void {
+    const defendingSite = Boolean(
+      ctx.bomb && ctx.siteA && ctx.bomb.status === 'carried' && this.team === 'CT',
+    );
     if (this.patrolWait > 0) {
       this.patrolWait -= dt;
       this.velocity.x = 0;
@@ -541,7 +599,7 @@ export class Bot implements Actor {
 
     const arrived = this.followPath(dt, 3.0 * this.speedScale, ctx, true);
     if (arrived) {
-      this.patrolWait = randomRange(0.55, 1.7);
+      this.patrolWait = defendingSite ? randomRange(1.2, 2.6) : randomRange(0.55, 1.7);
       this.velocity.x = 0;
       this.velocity.z = 0;
     }
@@ -565,6 +623,150 @@ export class Bot implements Actor {
       this.repathTimer = 0.85;
     }
     this.followPath(dt, 4.05 * this.speedScale, ctx, true);
+  }
+
+  private getSiteDefenseGoal(site: BombSite): Vec3 {
+    const center = getBombSiteCenter(site);
+    const offsets = [
+      { x: -1.6, z: 1.6 },
+      { x: 3.4, z: 1.6 },
+      { x: 0, z: 0 },
+      { x: -2.2, z: -3.0 },
+    ];
+    const seed = this.id.charCodeAt(this.id.length - 1) + this.id.length * 3;
+    const offset = offsets[seed % offsets.length];
+    return {
+      x: clamp(center.x + offset.x, site.minX + 0.9, site.maxX - 0.9),
+      y: 0,
+      z: clamp(center.z + offset.z, site.minZ + 0.9, site.maxZ - 0.9),
+    };
+  }
+
+  private getEscortGoal(site: BombSite): Vec3 {
+    const center = getBombSiteCenter(site);
+    const offset = this.id.endsWith('1') ? { x: -3.2, z: 2.8 } : { x: 4.4, z: 2.8 };
+    return {
+      x: clamp(center.x + offset.x, site.minX + 0.9, site.maxX - 0.9),
+      y: 0,
+      z: clamp(center.z + offset.z, site.minZ + 0.9, site.maxZ - 0.9),
+    };
+  }
+
+  private hasNearbyEnemy(ctx: BotContext, radius: number): boolean {
+    for (let i = 0; i < ctx.actors.length; i += 1) {
+      const actor = ctx.actors[i];
+      if (!actor.alive || actor === this || actor.team === this.team) continue;
+      if (flatDistance(actor.position, this.position) <= radius) return true;
+    }
+    return false;
+  }
+
+  private nearestEnemy(ctx: BotContext, radius: number): Actor | null {
+    let nearest: Actor | null = null;
+    let nearestDistance = radius;
+    for (let i = 0; i < ctx.actors.length; i += 1) {
+      const actor = ctx.actors[i];
+      if (!actor.alive || actor === this || actor.team === this.team) continue;
+      const distance = flatDistance(actor.position, this.position);
+      if (distance <= nearestDistance) {
+        nearest = actor;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
+  }
+
+  private stopAndScan(dt: number): void {
+    this.velocity.x = 0;
+    this.velocity.z = 0;
+    this.yaw += Math.sin(this.clock * 1.1 + this.scanPhase) * dt * 0.9;
+    this.pitch = damp(this.pitch, 0, 6, dt);
+  }
+
+  private moveToObjective(dt: number, goal: Vec3, speed: number, ctx: BotContext): void {
+    this.repathTimer = Math.max(0, this.repathTimer - dt);
+    if (!this.destination || flatDistance(this.destination, goal) > 1.4 || this.repathTimer <= 0) {
+      this.setDestination(goal, ctx);
+      this.repathTimer = 0.85;
+    }
+    this.followPath(dt, speed, ctx, true);
+  }
+
+  private updateBombObjective(dt: number, ctx: BotContext): boolean {
+    const bomb = ctx.bomb;
+    const site = ctx.siteA;
+    if (!bomb || !site) return false;
+    if (bomb.status !== 'carried' && bomb.status !== 'planted') return false;
+
+    if (bomb.status === 'planted') {
+      const planted = bomb.plantedPosition;
+      if (!planted) return false;
+
+      if (this.team === 'CT') {
+        if (this.alertTimer > 0) return false;
+        this.state = 'patrol';
+        const distance = flatDistance(this.position, planted);
+        if (distance <= BOMB_DEFUSE_RANGE) {
+          this.velocity.x = 0;
+          this.velocity.z = 0;
+          this.destination = null;
+          this.path = [];
+          const enemy = this.nearestEnemy(ctx, 9);
+          if (!enemy || !this.hasNearbyEnemy(ctx, 5.5)) {
+            this.wantsDefuse = true;
+            const desiredYaw = Math.atan2(
+              -(planted.x - this.position.x),
+              -(planted.z - this.position.z),
+            );
+            this.yaw = dampAngle(this.yaw, desiredYaw, 8, dt);
+          } else {
+            const desiredYaw = Math.atan2(
+              -(enemy.position.x - this.position.x),
+              -(enemy.position.z - this.position.z),
+            );
+            this.yaw = dampAngle(this.yaw, desiredYaw, 8, dt);
+          }
+          this.pitch = damp(this.pitch, 0.03, 6, dt);
+          return true;
+        }
+        this.moveToObjective(dt, planted, 4.35 * this.speedScale, ctx);
+        return true;
+      }
+
+      if (this.alertTimer > 0) return false;
+      this.state = 'patrol';
+      if (flatDistance(this.position, planted) > 8.5) {
+        this.moveToObjective(dt, this.getSiteDefenseGoal(site), 3.65 * this.speedScale, ctx);
+      } else {
+        this.stopAndScan(dt);
+      }
+      return true;
+    }
+
+    if (this.team !== 'T') return false;
+    if (this.alertTimer > 0) return false;
+    this.state = 'patrol';
+
+    if (bomb.carrierId === this.id) {
+      if (isInBombSite(this.position, site)) {
+        this.velocity.x = 0;
+        this.velocity.z = 0;
+        this.destination = null;
+        this.path = [];
+        this.wantsPlant = true;
+        return true;
+      }
+      this.moveToObjective(dt, getBombSiteCenter(site), 4.25 * this.speedScale, ctx);
+      return true;
+    }
+
+    const center = getBombSiteCenter(site);
+    if (flatDistance(this.position, center) > 10) {
+      this.moveToObjective(dt, this.getEscortGoal(site), 3.6 * this.speedScale, ctx);
+    } else {
+      this.stopAndScan(dt);
+    }
+    return true;
   }
 
   private strafeAround(dt: number, ctx: BotContext, target: Actor, distance: number): void {
@@ -678,6 +880,8 @@ export class Bot implements Actor {
   update(dt: number, ctx: BotContext): void {
     if (!this.alive) return;
     this.clock += dt;
+    this.wantsPlant = false;
+    this.wantsDefuse = false;
     this.alertTimer = Math.max(0, this.alertTimer - dt);
     this.reactionTimer = Math.max(0, this.reactionTimer - dt);
     this.shotTimer = Math.max(0, this.shotTimer - dt);
@@ -718,23 +922,23 @@ export class Bot implements Actor {
 
     if (this.visibleTarget && target) {
       this.state = 'engage';
-    } else if (this.lastKnown && this.alertTimer > 0) {
-      this.state = 'chase';
-    } else {
-      if (this.state !== 'patrol') {
-        this.state = 'patrol';
-        this.destination = null;
-        this.path = [];
-        this.patrolWait = randomRange(0.18, 0.7);
-      }
-    }
-
-    if (this.state === 'engage' && target) {
       this.updateEngage(dt, target, ctx);
-    } else if (this.state === 'chase') {
-      this.updateChase(dt, ctx);
     } else {
-      this.updatePatrol(dt, ctx);
+      const objectiveHandled = this.updateBombObjective(dt, ctx);
+      if (!objectiveHandled) {
+        if (this.lastKnown && this.alertTimer > 0) {
+          this.state = 'chase';
+          this.updateChase(dt, ctx);
+        } else {
+          if (this.state !== 'patrol') {
+            this.state = 'patrol';
+            this.destination = null;
+            this.path = [];
+            this.patrolWait = randomRange(0.18, 0.7);
+          }
+          this.updatePatrol(dt, ctx);
+        }
+      }
     }
 
     const speed = Math.hypot(this.velocity.x, this.velocity.z);

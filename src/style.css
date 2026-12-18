@@ -151,6 +151,115 @@ button {
   letter-spacing: 0.13em;
 }
 
+.team-score.you {
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.round-clock-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.round-timer {
+  color: #f4fbff;
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.round-timer.bomb-timer {
+  color: var(--t);
+}
+
+.round-timer.urgent {
+  color: var(--danger);
+  animation: bomb-blink 0.35s ease-in-out infinite alternate;
+}
+
+.round-phase-label {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bomb-hud {
+  position: absolute;
+  top: calc(78px + env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(8, 14, 19, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: #d7e5ee;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+}
+
+.bomb-hud.carried {
+  border-color: rgba(255, 189, 89, 0.45);
+}
+
+.bomb-hud.planted {
+  border-color: rgba(255, 139, 61, 0.58);
+  color: #ffe1c3;
+}
+
+.bomb-indicator {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  background: var(--muted);
+  border-radius: 50%;
+}
+
+.bomb-hud.carried .bomb-indicator {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+}
+
+.bomb-hud.planted .bomb-indicator {
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+  animation: bomb-blink 0.45s ease-in-out infinite alternate;
+}
+
+.bomb-hud.planted.urgent .bomb-indicator {
+  animation-duration: 0.16s;
+}
+
+.bomb-timer {
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.bomb-hud.planted .bomb-timer {
+  color: var(--t);
+}
+
+@keyframes bomb-blink {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Kill feed */
 .kill-feed {
   position: absolute;
@@ -440,6 +549,147 @@ button {
   opacity: 0;
 }
 
+.action-panel {
+  position: absolute;
+  bottom: 29%;
+  left: 50%;
+  width: min(340px, 44vw);
+  padding: 10px 14px;
+  background: rgba(8, 14, 19, 0.84);
+  border: 1px solid rgba(255, 189, 89, 0.4);
+  border-radius: 2px;
+  text-align: center;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+}
+
+.action-label {
+  color: var(--amber);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.action-track {
+  height: 6px;
+  margin-top: 7px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 1px;
+}
+
+.action-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), #ffe7b2);
+  transition: width 0.05s linear;
+}
+
+.action-hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.phase-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  width: min(560px, 84vw);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: phase-in 0.24s ease-out both;
+}
+
+.phase-banner-title {
+  color: #f7fcff;
+  font-family: Impact, 'Arial Black', 'Segoe UI', sans-serif;
+  font-size: clamp(30px, 4.2vw, 46px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 4px 26px rgba(0, 0, 0, 0.55);
+}
+
+.phase-banner-sub {
+  margin-top: 4px;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+@keyframes phase-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.round-overlay {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  min-width: min(430px, 82vw);
+  padding: 18px 28px 16px;
+  background: linear-gradient(160deg, rgba(10, 17, 23, 0.95), rgba(8, 13, 18, 0.88));
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--amber);
+  border-radius: 3px;
+  box-shadow: 0 20px 64px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(10px);
+}
+
+.round-result-kicker {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+
+.round-result-title {
+  margin-top: 4px;
+  font-family: Impact, 'Arial Black', 'Segoe UI', sans-serif;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.round-result-title.ct {
+  color: var(--ct);
+  text-shadow: 0 0 24px rgba(59, 158, 255, 0.3);
+}
+
+.round-result-title.t {
+  color: var(--t);
+  text-shadow: 0 0 24px rgba(255, 139, 61, 0.3);
+}
+
+.round-result-reason {
+  margin-top: 3px;
+  color: #d7e4ec;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.round-result-next {
+  margin-top: 10px;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
 /* Bottom HUD */
 .hud-bottom {
   position: absolute;
@@ -541,6 +791,41 @@ button {
   letter-spacing: 0.14em;
 }
 
+.armor-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.helmet-tag {
+  padding: 1px 4px;
+  background: rgba(59, 158, 255, 0.18);
+  border: 1px solid rgba(59, 158, 255, 0.38);
+  border-radius: 2px;
+  color: #b9dcff;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.cash-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+#money-value {
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 .weapon-slots {
   display: flex;
   justify-content: flex-end;
@@ -568,6 +853,10 @@ button {
   background: rgba(255, 139, 61, 0.16);
   border-color: rgba(255, 160, 74, 0.75);
   color: #fff7eb;
+}
+
+.weapon-slot.empty {
+  opacity: 0.42;
 }
 
 .weapon-title-row {
@@ -725,6 +1014,34 @@ button {
   letter-spacing: 0.08em;
 }
 
+.spectate-banner {
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(8, 14, 19, 0.84);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: #e6f0f6;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+}
+
+.spectate-kicker {
+  color: var(--muted);
+}
+
+#spectate-name {
+  color: var(--amber);
+  font-weight: 800;
+}
+
 .mute-indicator {
   position: absolute;
   top: calc(22px + env(safe-area-inset-top));
@@ -846,6 +1163,59 @@ button {
   color: var(--t);
 }
 
+.mode-select {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  color: #bfd0da;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.mode-option:hover:not(:disabled) {
+  border-color: rgba(255, 189, 89, 0.45);
+}
+
+.mode-option.active {
+  background: linear-gradient(135deg, rgba(255, 189, 89, 0.16), rgba(255, 139, 61, 0.05));
+  border-color: rgba(255, 189, 89, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(255, 189, 89, 0.15);
+}
+
+.mode-option:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.mode-option-title {
+  color: #f4f9fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.mode-option-sub {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+}
+
 .controls-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -938,6 +1308,215 @@ button {
   white-space: nowrap;
 }
 
+.buy-overlay {
+  z-index: 35;
+}
+
+.buy-card {
+  width: min(820px, 100%);
+  padding: 26px 28px 22px;
+  border-top-color: var(--amber);
+}
+
+.buy-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.buy-title {
+  margin: 6px 0 0;
+  color: #f5fbff;
+  font-family: Impact, 'Arial Black', 'Segoe UI', sans-serif;
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.buy-money {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.buy-money span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}
+
+.buy-money strong {
+  color: var(--mint);
+  font-family: var(--mono);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.buy-timer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 14px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.buy-timer-row b {
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.buy-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.buy-item {
+  display: grid;
+  grid-template-areas: 'key body price';
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 9px 11px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease,
+    transform 0.08s ease;
+}
+
+.buy-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 189, 89, 0.5);
+}
+
+.buy-item:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.buy-item:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.buy-item.selected {
+  border-color: rgba(59, 158, 255, 0.55);
+}
+
+.buy-item.owned .buy-price {
+  color: var(--mint);
+}
+
+.buy-item.unaffordable .buy-price {
+  color: var(--danger);
+}
+
+.buy-key {
+  grid-area: key;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.buy-body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.buy-name {
+  color: #f4f9fc;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.buy-desc {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.buy-price {
+  grid-area: price;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.buy-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.buy-hint {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.buy-hint.touch {
+  display: none;
+}
+
+.buy-close-button {
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  color: #f3f8fb;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.buy-close-button:hover {
+  border-color: rgba(255, 189, 89, 0.62);
+  color: var(--amber);
+}
+
+.buy-close-button:focus-visible,
+.mode-option:focus-visible,
+.secondary-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 .result-card {
   max-width: 620px;
   border-top-color: var(--amber);
@@ -1004,6 +1583,35 @@ button {
   letter-spacing: 0.1em;
 }
 
+.result-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.secondary-button {
+  width: 100%;
+  padding: 13px 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  color: #dce8ef;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.14s ease;
+}
+
+.secondary-button:hover {
+  border-color: rgba(255, 189, 89, 0.55);
+  color: var(--amber);
+  transform: translateY(-1px);
+}
+
 .error-banner {
   position: fixed;
   top: 18px;
@@ -1035,6 +1643,10 @@ button {
   .hud-bottom {
     bottom: calc(18px + env(safe-area-inset-bottom));
     padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+  }
+
+  .bomb-mode:not(.touch-mode) .kill-feed {
+    top: calc(116px + env(safe-area-inset-top));
   }
 }
 
@@ -1264,6 +1876,71 @@ button {
   background: radial-gradient(circle at 35% 30%, rgba(255, 148, 64, 0.9), rgba(104, 39, 10, 0.86));
 }
 
+.touch-buy-button,
+.touch-interact-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #fff5e6;
+  font-family: var(--mono);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  pointer-events: auto;
+  touch-action: none;
+  backdrop-filter: blur(6px);
+  transition:
+    transform 0.08s ease,
+    opacity 0.12s ease,
+    background 0.08s ease,
+    border-color 0.08s ease;
+}
+
+.touch-buy-button {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(62px + env(safe-area-inset-left));
+  width: 58px;
+  height: 42px;
+  background: rgba(8, 14, 19, 0.84);
+  border: 1px solid rgba(255, 189, 89, 0.58);
+  border-radius: 21px;
+  color: var(--amber);
+  font-size: 9px;
+}
+
+.touch-buy-button:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.touch-interact-button {
+  position: absolute;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 189, 89, 0.44), rgba(54, 32, 12, 0.84));
+  border: 2px solid rgba(255, 189, 89, 0.72);
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  font-size: 10px;
+  transform: translateX(-50%);
+}
+
+.touch-interact-button:disabled {
+  opacity: 0.25;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(8, 14, 19, 0.64);
+  pointer-events: none;
+}
+
+.touch-interact-button.active,
+.touch-interact-button:active {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 160, 64, 0.92), rgba(96, 36, 10, 0.92));
+  transform: translateX(-50%) scale(0.94);
+}
+
 .touch-mode body {
   position: fixed;
   inset: 0;
@@ -1277,6 +1954,11 @@ button {
 
 .touch-mode .touch-controls {
   display: block;
+}
+
+.touch-mode .touch-buy-button,
+.touch-mode .touch-interact-button {
+  display: flex;
 }
 
 .touch-mode .desktop-controls {
@@ -1312,8 +1994,9 @@ button {
 }
 
 .touch-mode .mode-block {
-  min-width: 148px;
-  padding: 4px 10px;
+  display: flex;
+  min-width: 136px;
+  padding: 4px 8px;
 }
 
 .touch-mode .mode-title {
@@ -1322,6 +2005,89 @@ button {
 
 .touch-mode .mode-goal {
   font-size: 7px;
+}
+
+.touch-mode .round-timer {
+  font-size: 14px;
+}
+
+.touch-mode .round-phase-label {
+  font-size: 6px;
+  letter-spacing: 0.06em;
+}
+
+.touch-mode .bomb-hud {
+  top: calc(56px + env(safe-area-inset-top));
+  gap: 5px;
+  padding: 4px 8px;
+  font-size: 8px;
+}
+
+.touch-mode .bomb-timer {
+  font-size: 10px;
+}
+
+.touch-mode.bomb-mode .kill-feed {
+  top: calc(86px + env(safe-area-inset-top));
+}
+
+.touch-mode .action-panel {
+  bottom: 25%;
+  width: min(250px, 48vw);
+  padding: 6px 10px;
+}
+
+.touch-mode .action-label {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.touch-mode .action-hint {
+  margin-top: 4px;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.touch-mode .phase-banner {
+  top: 24%;
+}
+
+.touch-mode .phase-banner-title {
+  font-size: clamp(24px, 5vw, 36px);
+}
+
+.touch-mode .phase-banner-sub {
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.touch-mode .round-overlay {
+  top: 38%;
+  padding: 12px 18px 11px;
+}
+
+.touch-mode .round-result-kicker {
+  font-size: 7px;
+}
+
+.touch-mode .round-result-title {
+  font-size: clamp(26px, 7vw, 40px);
+}
+
+.touch-mode .round-result-reason {
+  font-size: 9px;
+}
+
+.touch-mode .round-result-next {
+  margin-top: 6px;
+  font-size: 8px;
+}
+
+.touch-mode .spectate-banner {
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 8px;
 }
 
 .touch-mode .kill-feed {
@@ -1385,6 +2151,21 @@ button {
 .touch-mode .armor-line {
   margin-top: 4px;
   font-size: 7px;
+}
+
+.touch-mode .helmet-tag {
+  padding: 0 3px;
+  font-size: 6px;
+}
+
+.touch-mode .cash-line {
+  margin-top: 3px;
+  padding-top: 3px;
+  font-size: 7px;
+}
+
+.touch-mode #money-value {
+  font-size: 9px;
 }
 
 .touch-mode .weapon-slots {
@@ -1473,6 +2254,24 @@ button {
   line-height: 1.35;
 }
 
+.touch-mode .mode-select {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.touch-mode .mode-option {
+  padding: 7px 9px;
+}
+
+.touch-mode .mode-option-title {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.touch-mode .mode-option-sub {
+  font-size: 8px;
+}
+
 .touch-mode .controls-grid {
   gap: 5px 8px;
   margin-bottom: 12px;
@@ -1515,6 +2314,83 @@ button {
 
 .touch-mode .result-stats {
   margin-bottom: 14px;
+  font-size: 9px;
+}
+
+.touch-mode .result-actions {
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6px;
+}
+
+.touch-mode .secondary-button {
+  padding: 11px 10px;
+  font-size: 9px;
+}
+
+.touch-mode .buy-card {
+  width: min(760px, 100%);
+  padding: 14px 16px 12px;
+}
+
+.touch-mode .buy-title {
+  margin-top: 3px;
+  font-size: clamp(24px, 6vh, 36px);
+}
+
+.touch-mode .buy-money strong {
+  font-size: 21px;
+}
+
+.touch-mode .buy-timer-row {
+  margin: 7px 0 9px;
+  padding: 5px 8px;
+  font-size: 8px;
+}
+
+.touch-mode .buy-items {
+  gap: 6px;
+}
+
+.touch-mode .buy-item {
+  grid-template-columns: 26px 1fr auto;
+  gap: 7px;
+  min-height: 52px;
+  padding: 6px 8px;
+}
+
+.touch-mode .buy-key {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+
+.touch-mode .buy-name {
+  font-size: 9px;
+}
+
+.touch-mode .buy-desc {
+  font-size: 8px;
+}
+
+.touch-mode .buy-price {
+  font-size: 10px;
+}
+
+.touch-mode .buy-foot {
+  margin-top: 8px;
+}
+
+.touch-mode .buy-hint.desktop {
+  display: none;
+}
+
+.touch-mode .buy-hint.touch {
+  display: inline;
+  font-size: 8px;
+}
+
+.touch-mode .buy-close-button {
+  padding: 8px 14px;
   font-size: 9px;
 }
 
@@ -1591,6 +2467,18 @@ button {
     display: none;
   }
 
+  .touch-mode .mode-select {
+    margin-bottom: 7px;
+  }
+
+  .touch-mode .mode-option {
+    padding: 6px 9px;
+  }
+
+  .touch-mode .mode-option-sub {
+    display: none;
+  }
+
   .touch-mode .overlay-card {
     padding: 12px 20px 10px;
   }
@@ -1617,6 +2505,33 @@ button {
 
   .touch-mode .result-stats {
     margin-bottom: 10px;
+  }
+
+  .touch-mode .round-overlay {
+    top: 42%;
+    padding: 9px 14px;
+  }
+
+  .touch-mode .buy-card {
+    padding: 10px 14px 8px;
+  }
+
+  .touch-mode .buy-timer-row {
+    margin: 5px 0 7px;
+    padding: 4px 7px;
+  }
+
+  .touch-mode .buy-item {
+    min-height: 44px;
+    padding: 4px 7px;
+  }
+
+  .touch-mode .buy-desc {
+    display: none;
+  }
+
+  .touch-mode .buy-foot {
+    margin-top: 6px;
   }
 }
 

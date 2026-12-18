@@ -49,6 +49,10 @@ export class Effects {
   private tracerCursor = 0;
   private impactCursor = 0;
   private burstCursor = 0;
+  private explosionLife = 0;
+  private readonly explosionMaxLife = 1.1;
+  private readonly explosionMesh: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshBasicMaterial>;
+  private readonly explosionLight = new THREE.PointLight(0xff8b3d, 0, 28, 2);
 
   private readonly tmpStart = new THREE.Vector3();
   private readonly tmpEnd = new THREE.Vector3();
@@ -107,6 +111,20 @@ export class Effects {
       scene.add(mesh);
       this.bursts.push({ mesh, life: 0, maxLife: 0.3 });
     }
+
+    this.explosionMesh = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.55, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb15a,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    this.explosionMesh.visible = false;
+    scene.add(this.explosionMesh, this.explosionLight);
   }
 
   spawnTracer(start: Vec3, end: Vec3): void {
@@ -162,6 +180,16 @@ export class Effects {
     burst.mesh.rotation.set(Math.random() * 0.5, Math.random() * Math.PI, Math.random() * 0.5);
   }
 
+  spawnExplosion(position: Vec3): void {
+    this.explosionLife = this.explosionMaxLife;
+    this.explosionMesh.visible = true;
+    this.explosionMesh.position.set(position.x, position.y + 0.8, position.z);
+    this.explosionMesh.scale.setScalar(0.7);
+    this.explosionMesh.material.opacity = 1;
+    this.explosionLight.position.set(position.x, position.y + 1.2, position.z);
+    this.explosionLight.intensity = 18;
+  }
+
   reset(): void {
     for (const tracer of this.tracers) {
       tracer.life = 0;
@@ -175,6 +203,9 @@ export class Effects {
       burst.life = 0;
       burst.mesh.visible = false;
     }
+    this.explosionLife = 0;
+    this.explosionMesh.visible = false;
+    this.explosionLight.intensity = 0;
   }
 
   update(dt: number): void {
@@ -214,6 +245,20 @@ export class Effects {
       burst.mesh.material.opacity = (1 - t) * 0.85;
       burst.mesh.scale.setScalar(lerp(0.45, 2.7, Math.sqrt(t)));
       burst.mesh.rotation.y += dt * 1.6;
+    }
+
+    if (this.explosionLife > 0) {
+      this.explosionLife -= dt;
+      if (this.explosionLife <= 0) {
+        this.explosionLife = 0;
+        this.explosionMesh.visible = false;
+        this.explosionLight.intensity = 0;
+      } else {
+        const t = 1 - this.explosionLife / this.explosionMaxLife;
+        this.explosionMesh.material.opacity = (1 - t) * 0.92;
+        this.explosionMesh.scale.setScalar(lerp(0.7, 9.5, Math.sqrt(t)));
+        this.explosionLight.intensity = (1 - t) * 18;
+      }
     }
   }
 }
