@@ -15,7 +15,7 @@ npm run build     # type-check + production bundle in dist/
 npm run preview   # http://localhost:4173
 ```
 
-Open the dev or preview URL in a desktop browser, click **Deploy to Dock**, and allow pointer lock.
+Open the dev or preview URL in a desktop browser, click **Deploy to Dock**, and allow pointer lock. On a touch device, open the URL in landscape, tap **Deploy to Dock**, and use the on-screen controls.
 
 ## Controls
 
@@ -31,6 +31,21 @@ Open the dev or preview URL in a desktop browser, click **Deploy to Dock**, and 
 | `1` / `2` | Switch to rifle / pistol |
 | `M` | Toggle audio |
 | `Esc` | Release pointer lock / pause |
+
+### Touch controls
+
+Touch devices (coarse pointer / no hover) use an on-screen control layer instead of pointer lock. Rotate the device to landscape to play.
+
+| Input | Action |
+| --- | --- |
+| Left virtual stick | Move |
+| Drag on the right half of the screen | Look |
+| Hold `FIRE` | Fire (automatic weapons fire continuously) |
+| `RELOAD` | Reload |
+| `SWAP` | Switch between rifle and pistol |
+| `JUMP` | Jump |
+| `CROUCH` | Toggle crouch |
+| Pause button | Pause / resume (also pauses on blur, tab hide, or portrait orientation) |
 
 ## What Is In M1
 
@@ -74,7 +89,8 @@ src/
     viewmodel.ts          Overlay-scene first-person weapon models and animation
     effects.ts            Pooled tracers, impacts, and death bursts
     audio.ts              Synthesized WebAudio sound engine
-    input.ts              Keyboard, mouse, pointer lock, and action edges
+    input.ts              Keyboard, mouse, touch input state, pointer lock, and action edges
+    touch-controls.ts     Virtual stick, right-side look zone, and touch action buttons
     hud.ts                DOM HUD updates, kill feed, hitmarker, damage indicators, overlays
 ```
 
@@ -100,6 +116,6 @@ src/
 - **Armor/helmet hook only.** Damage handling supports 50% armor reduction and helmet blocking, but actors currently spawn unarmored and there is no armor purchase or pickup.
 - **Simple bot navigation.** Bots do not collide with each other or the player, have no crouch/peek behavior, and use a 2D nav grid rather than full 3D cover reasoning.
 - **No networking or persistence.** This is a local single-player sandbox; multiplayer is M4.
-- **Desktop only.** Pointer lock and keyboard/mouse are required; there are no touch controls.
+- **Touch controls are minimal.** Touch uses the same gameplay systems through an on-screen stick, look zone, and buttons; there is no gamepad, gyro aiming, or rebindable layout yet.
 - **Audio occlusion is not modeled.** Gunshot and footstep panning/attenuation are distance-based only.
 - **Single bundle.** Three.js makes the minified JS chunk ~617 KB (~157 KB gzip); this is expected for a no-code-splitting single-page game.

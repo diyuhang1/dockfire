@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#0b1016" />
     <title>Dockfire — Dock</title>
   </head>
@@ -93,6 +96,61 @@
         </div>
 
         <div id="mute-indicator" class="mute-indicator hidden">AUDIO MUTED</div>
+
+        <button id="pause-button" class="pause-button" type="button" aria-label="Pause game">
+          <span></span><span></span>
+        </button>
+
+        <div id="touch-controls" class="touch-controls">
+          <div id="touch-look-zone" class="touch-look-zone" aria-label="Aim by dragging"></div>
+          <div id="touch-joystick" class="touch-joystick" aria-label="Movement joystick">
+            <div class="touch-joystick-ring"></div>
+            <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
+          </div>
+          <div class="touch-actions">
+            <button
+              id="touch-crouch"
+              class="touch-btn touch-btn--crouch"
+              type="button"
+              aria-label="Toggle crouch"
+              aria-pressed="false"
+            >
+              CROUCH
+            </button>
+            <button
+              id="touch-reload"
+              class="touch-btn touch-btn--reload"
+              type="button"
+              aria-label="Reload weapon"
+            >
+              RELOAD
+            </button>
+            <button
+              id="touch-fire"
+              class="touch-btn touch-btn--fire"
+              type="button"
+              aria-label="Hold to fire"
+            >
+              FIRE
+            </button>
+            <button
+              id="touch-swap"
+              class="touch-btn touch-btn--swap"
+              type="button"
+              aria-label="Switch weapon"
+            >
+              SWAP
+            </button>
+            <button
+              id="touch-jump"
+              class="touch-btn touch-btn--jump"
+              type="button"
+              aria-label="Jump"
+            >
+              JUMP
+            </button>
+          </div>
+        </div>
       </div>
 
       <div id="overlay" class="overlay">
@@ -104,7 +162,7 @@
             Blue team <strong>CT</strong> holds the dock against orange <strong>T</strong> raiders.
             Lead two bot allies in a 3v3 sandbox—first team to 20 eliminations takes the map.
           </p>
-          <div class="controls-grid">
+          <div class="controls-grid desktop-controls">
             <div class="control"><kbd>W A S D</kbd><span>Move</span></div>
             <div class="control"><kbd>Mouse</kbd><span>Look</span></div>
             <div class="control"><kbd>LMB</kbd><span>Fire</span></div>
@@ -114,6 +172,14 @@
             <div class="control"><kbd>R</kbd><span>Reload</span></div>
             <div class="control"><kbd>1 / 2</kbd><span>Rifle / pistol</span></div>
             <div class="control"><kbd>M</kbd><span>Mute audio</span></div>
+          </div>
+          <div class="controls-grid touch-help">
+            <div class="control"><kbd>Left stick</kbd><span>Move</span></div>
+            <div class="control"><kbd>Swipe right</kbd><span>Aim</span></div>
+            <div class="control"><kbd>FIRE</kbd><span>Hold to shoot</span></div>
+            <div class="control"><kbd>JUMP / CROUCH</kbd><span>Jump / toggle crouch</span></div>
+            <div class="control"><kbd>RELOAD</kbd><span>Reload weapon</span></div>
+            <div class="control"><kbd>SWAP</kbd><span>Rifle / pistol</span></div>
           </div>
           <button id="deploy-button" class="deploy-button" type="button">DEPLOY TO DOCK</button>
           <div id="overlay-note" class="overlay-note">Click to lock the mouse · Esc releases it · Desktop keyboard + mouse</div>
@@ -137,6 +203,11 @@
       </div>
 
       <div id="error-banner" class="error-banner hidden" role="alert"></div>
+      <div id="rotate-hint" class="rotate-hint" role="status" aria-live="polite">
+        <div class="rotate-icon" aria-hidden="true"></div>
+        <div class="rotate-title">ROTATE YOUR DEVICE</div>
+        <div class="rotate-sub">Turn to landscape to play Dockfire.</div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
